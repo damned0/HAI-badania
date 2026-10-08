@@ -1,0 +1,47 @@
+wczytane: 133 monet, 98 granych, 3,488,919 wierszy
+
+====================================================================================================
+98 GRANYCH (nasz wszechswiat) — 98 monet, 102,210 sygnalow F+S
+====================================================================================================
+  KANDYDAT (bez cofki, limit nie wszedl)   59,175 tx  sr  +0.224  LACZNIE   +13227
+  z cofka w 1. godzinie                    41,624 tx  sr  -0.264  LACZNIE   -11004
+  wszystkie sygnaly F+S                   102,015 tx  sr  -0.006
+
+  1. KONTROLA LOSOWA (te same godziny, losowe sygnaly F+S)
+     prawdziwe +0.224   kontrola +0.058 [+0.047 .. +0.069]   bije w 100%
+  2. KONTROLA DOPASOWANA (ten sam decyl ATR, monety Z cofka)
+     kandydat +0.168   dopasowana -0.267   roznica +0.435   decyli gdzie kandydat lepszy: 6/6
+  4. OKNA KROCZACE (9 okien)
+     2023-01-14 .. 2023-06-14   2,825 tx  sr  +0.095
+     2023-06-14 .. 2023-11-13   3,380 tx  sr  +0.142
+     2023-11-13 .. 2024-04-12   4,605 tx  sr  +0.549
+     2024-04-12 .. 2024-09-10   6,741 tx  sr  +0.231
+     2024-09-10 .. 2025-02-09   6,444 tx  sr  +0.245
+     2025-02-09 .. 2025-07-10   7,731 tx  sr  +0.369
+     2025-07-10 .. 2025-12-08   8,665 tx  sr  +0.034
+     2025-12-08 .. 2026-05-09  10,034 tx  sr  +0.226
+     2026-05-09 .. 2026-10-07   8,745 tx  sr  +0.160
+     okien dodatnich: 9/9
+
+====================================================================================================
+133 Z MAGAZYNU (drugi wszechswiat) — 133 monet, 154,987 sygnalow F+S
+====================================================================================================
+  KANDYDAT (bez cofki, limit nie wszedl)   89,516 tx  sr  +0.168  LACZNIE   +15076
+  z cofka w 1. godzinie                    63,195 tx  sr  -0.315  LACZNIE   -19928
+  wszystkie sygnaly F+S                   154,719 tx  sr  -0.063
+
+  1. KONTROLA LOSOWA (te same godziny, losowe sygnaly F+S)
+     prawdziwe +0.168   kontrola +0.005 [-0.004 .. +0.015]   bije w 100%
+  2. KONTROLA DOPASOWANA (ten sam decyl ATR, monety Z cofka)
+     kandydat +0.135   dopasowana -0.313   roznica +0.448   decyli gdzie kandydat lepszy: 6/6
+  4. OKNA KROCZACE (9 okien)
+     2023-01-14 .. 2023-06-14   5,548 tx  sr  +0.048
+     2023-06-14 .. 2023-11-13   5,535 tx  sr  +0.165
+     2023-11-13 .. 2024-04-12   7,413 tx  sr  +0.283
+     2024-04-12 .. 2024-09-10  10,594 tx  sr  +0.148
+     2024-09-10 .. 2025-02-09  10,117 tx  sr  +0.159
+     2025-02-09 .. 2025-07-10  11,375 tx  sr  +0.321
+     2025-07-10 .. 2025-12-08  12,951 tx  sr  +0.035
+     2025-12-08 .. 2026-05-09  13,918 tx  sr  +0.252
+     2026-05-09 .. 2026-10-07  12,060 tx  sr  +0.084
+     okien dodatnich: 9/9
