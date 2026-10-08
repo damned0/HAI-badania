@@ -1,0 +1,15 @@
+
+============================================================================================
+98 GRANYCH — kandydat momentum, 62,600 transakcji
+============================================================================================
+  polspread uzytych monet: mediana 0.0074%  95. percentyl 0.0260%  maks 0.0343%
+
+  wariant kosztu wejscia                          sr/tx   LACZNIE  wobec zera
+  bez dodatkowego kosztu (jak dotad)             +0.185    +11570      -0.0%
+  polspread PER MONETE                           +0.175    +10971      -5.2%
+  polspread + 0,02% (taker-maker)                +0.155     +9719     -16.0%
+  polspread + 0,04%                              +0.135     +8467     -26.8%
+  polspread x3 (panika) + 0,02%                  +0.136     +8521     -26.4%
+  polspread x5 (panika) + 0,04%                  +0.097     +6070     -47.5%
+  plaskie 0,10% (pesymizm)                       +0.085     +5310     -54.1%
+  plaskie 0,25% (prog padniecia)                 -0.065     -4080    -135.3%

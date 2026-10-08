@@ -109,7 +109,10 @@ def main():
             print(f"  {naz:<44} {rr.mean():>+8.3f} {rr.sum():>+9.0f} "
                   f"{rr.mean()/baza-1:>+10.1%}", flush=True)
         # po latach dla wariantu realistycznego
-        rok = pd.to_datetime(CE.index).year.to_numpy()
+        # UWAGA: `r` jest indeksowane podzbiorem `t`, nie pelnym indeksem swiec.
+        # Pierwsza wersja brala rok z CE.index (33 037) i probowala rozlozyc go
+        # na (32 691, 98) — stad ValueError. Rok musi byc wziety PO `t`.
+        rok = pd.to_datetime(CE.index[t]).year.to_numpy()
         ROK = np.broadcast_to(rok[:, None], r.shape)
         rr = r[kand] - (PS[kand] + 0.02)
         print(f"\n  wariant realistyczny (polspread + 0,02%) po latach:", flush=True)

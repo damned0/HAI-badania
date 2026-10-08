@@ -9,6 +9,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
-      - run: python poslizg.py | tee wynik_poslizg.txt
+      - run: set -o pipefail; python poslizg.py | tee wynik_poslizg.txt
       - uses: actions/upload-artifact@v4
         with: { name: wynik-poslizg, path: wynik_poslizg.txt }
