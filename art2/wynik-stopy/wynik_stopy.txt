@@ -1,0 +1,18 @@
+wczytane: 98 monet granych, 33,037 godzin
+wypelnionych zlecen: 3,228
+
+  wariant wyjscia                        sr/tx  mediana     WR   LACZNIE  5% ogon 95% ogon
+  ODNIESIENIE: zegar 24 h               +2.342   +1.443  64.2%     +7560    -7.19   +14.33
+  STOP STALY 0.5 ATR                    +2.099   +0.739  56.2%     +6775    -5.21   +13.25  stop uzyty 44.6%
+  STOP STALY 1.0 ATR                    +1.870   +1.091  59.4%     +6036    -7.74   +13.96  stop uzyty 29.0%
+  STOP STALY 1.5 ATR                    +1.762   +1.205  60.9%     +5688    -8.98   +14.08  stop uzyty 19.1%
+  STOP STALY 2.0 ATR                    +2.018   +1.332  62.8%     +6514    -8.65   +14.15  stop uzyty 10.6%
+  STOP NA TEMPO 0.5 ATR / godzine       +2.209   +1.287  63.4%     +7130    -6.32   +13.81  stop uzyty 28.4%
+  STOP NA TEMPO 0.75 ATR / godzine      +2.284   +1.340  64.0%     +7373    -6.98   +14.07  stop uzyty 15.5%
+  STOP NA TEMPO 1.0 ATR / godzine       +2.294   +1.362  64.0%     +7406    -7.16   +14.10  stop uzyty  9.0%
+  STOP NA TEMPO 1.5 ATR / godzine       +2.302   +1.402  63.8%     +7430    -7.17   +14.17  stop uzyty  3.0%
+  STOP NA TEMPO 0.75 ATR, tylko 1-6 h   +2.300   +1.383  63.9%     +7423    -7.22   +14.15  stop uzyty  9.3%
+  STOP NA TEMPO 1.0 ATR, tylko 1-6 h    +2.273   +1.388  64.0%     +7337    -7.47   +14.17  stop uzyty  5.4%
+  CEL 1.0 ATR (bez stopa)               +2.099   +1.844  66.1%     +6774    -6.80   +12.07  stop uzyty 57.9%
+  CEL 2.0 ATR (bez stopa)               +2.373   +1.522  64.4%     +7662    -7.19   +14.38  stop uzyty 12.9%
+  CEL 3.0 ATR (bez stopa)               +2.319   +1.462  64.2%     +7484    -7.19   +14.37  stop uzyty  2.4%
