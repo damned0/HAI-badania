@@ -1,0 +1,30 @@
+name: tail-gap
+
+# Po co GH: pelna kontrola to 500 losowan x 4 progi x 2 horyzonty na przekroju
+# 33 tys. godzin x 98 monet. Na VPS chodza cztery instancje handlowe i pomiar
+# o tej skali zabiera im procesor — a tu i tak nie ma nic, co trzeba trzymac
+# lokalnie: wejsciem jest 35 MB swiec, wyjsciem tabela.
+
+on:
+  workflow_dispatch:
+    inputs:
+      losowan:
+        description: "ile losowan kontrolnych"
+        default: "500"
+
+jobs:
+  tail-gap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - name: tail gap
+        run: python tail_gap.py swiece98.parquet | tee wynik_tail_gap.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wynik-tail-gap
+          path: wynik_tail_gap.txt
