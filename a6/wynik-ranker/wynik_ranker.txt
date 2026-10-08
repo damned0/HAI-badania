@@ -1,0 +1,25 @@
+cechy policzone: 2,440,360 wierszy
+po czyszczeniu: 2,365,986 wierszy, 30 cech
+trening 994,750 (2023-01..2024-12)  test 1,371,236 (2025-01..2026-10)
+
+============================================================================================
+WYNIKI POZA PROBA (2025-2026) — srednia nadwyzka wybranej monety
+============================================================================================
+  ODNIESIENIE: ATR #1 / top-3              top-1 +1.4691% (n=15,469)   top-3 +1.0102% (n=46,407)
+  ODNIESIENIE: losowo                      top-1 +0.0578% (n=15,469)   top-3 +0.0073% (n=46,407)
+  LGBMRanker (lambdarank)                  top-1 +0.5117% (n=15,469)   top-3 +0.3556% (n=46,407)
+  LGBMRegressor na nadwyzce                top-1 +0.8655% (n=15,469)   top-3 +0.4494% (n=46,407)
+
+  KONTROLA: te same modele na etykietach POTASOWANYCH W GODZINIE
+    kontrola: ranker na szumie             top-1 +0.2743% (n=15,469)   top-3 +0.2098% (n=46,407)
+    kontrola: regresja na szumie           top-1 +0.6857% (n=15,469)   top-3 +0.3358% (n=46,407)
+
+  najwazniejsze cechy regresji:
+     zmiennosc168           2020
+     zmiennosc168_w         1964
+     dd720_w                1367
+     zmiennosc24            1088
+     zmiennosc24_w          1012
+     dd720                  1002
+     poz_w_zakresie_w       959
+     ret168                 918

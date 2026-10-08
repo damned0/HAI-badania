@@ -1,0 +1,42 @@
+
+============================================================================================
+98 GRANYCH — kandydat momentum, 62,600 transakcji
+============================================================================================
+  polspread uzytych monet: mediana 0.0074%  95. percentyl 0.0260%  maks 0.0343%
+
+  wariant kosztu wejscia                          sr/tx   LACZNIE  wobec zera
+  bez dodatkowego kosztu (jak dotad)             +0.185    +11570      -0.0%
+  polspread PER MONETE                           +0.175    +10971      -5.2%
+  polspread + 0,02% (taker-maker)                +0.155     +9719     -16.0%
+  polspread + 0,04%                              +0.135     +8467     -26.8%
+  polspread x3 (panika) + 0,02%                  +0.136     +8521     -26.4%
+  polspread x5 (panika) + 0,04%                  +0.097     +6070     -47.5%
+  plaskie 0,10% (pesymizm)                       +0.085     +5310     -54.1%
+  plaskie 0,25% (prog padniecia)                 -0.065     -4080    -135.3%
+
+  wariant realistyczny (polspread + 0,02%) po latach:
+     2023    8,277 tx  sr  +0.205
+     2024   15,381 tx  sr  +0.219
+     2025   21,431 tx  sr  +0.111
+     2026   17,511 tx  sr  +0.129
+
+============================================================================================
+133 Z MAGAZYNU — kandydat momentum, 89,516 transakcji
+============================================================================================
+  polspread uzytych monet: mediana 0.0074%  95. percentyl 0.0212%  maks 0.0343%
+
+  wariant kosztu wejscia                          sr/tx   LACZNIE  wobec zera
+  bez dodatkowego kosztu (jak dotad)             +0.168    +15076      -0.0%
+  polspread PER MONETE                           +0.160    +14284      -5.3%
+  polspread + 0,02% (taker-maker)                +0.140    +12494     -17.1%
+  polspread + 0,04%                              +0.120    +10704     -29.0%
+  polspread x3 (panika) + 0,02%                  +0.122    +10910     -27.6%
+  polspread x5 (panika) + 0,04%                  +0.084     +7536     -50.0%
+  plaskie 0,10% (pesymizm)                       +0.068     +6125     -59.4%
+  plaskie 0,25% (prog padniecia)                 -0.082     -7303    -148.4%
+
+  wariant realistyczny (polspread + 0,02%) po latach:
+     2023   13,237 tx  sr  +0.132
+     2024   22,661 tx  sr  +0.162
+     2025   30,073 tx  sr  +0.136
+     2026   23,545 tx  sr  +0.127
