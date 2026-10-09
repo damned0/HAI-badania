@@ -99,11 +99,15 @@ def main():
               f"{np.percentile(kontr,5):+.3f}..{np.percentile(kontr,95):+.3f}]  "
               f"bije w {(np.nanmean(N[m])>kontr).mean()*100:.0f}%")
 
-    # po latach dla top1 i top decyl
+    # po latach: srednia per godzina, potem srednia godzin w roku (zeby NIE faworyzowac
+    # godzin z wieloma monetami w decylu)
     print("\n  po latach (ATR #1):  " + "  ".join(
         f"{y}:{np.nanmean(N[m1][yr==y]):+.2f}" for y in sorted(set(yr))))
-    print("  po latach (top decyl):" + "  ".join(
-        f"{y}:{np.nanmean(N[m_dec][yr==y]):+.2f}" for y in sorted(set(yr))))
+    dek_yr = []
+    for y in sorted(set(yr)):
+        mrow = m_dec[yr == y]
+        dek_yr.append(f"{y}:{np.nanmean(np.where(mrow, N[yr==y], np.nan)):.2f}")
+    print("  po latach (top decyl):" + "  ".join(dek_yr))
 
 if __name__ == "__main__":
     main()
