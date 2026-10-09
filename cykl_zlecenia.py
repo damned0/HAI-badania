@@ -75,30 +75,41 @@ def przygotuj(D, kol, SP):
                 mi=RYN.to_numpy(), idx=CE.index, kol=kol, ps=ps)
 
 
-def przebieg(S, tryb, rng=None):
-    """tryb: 'limit' | 'rynek' | 'losowo'. Zwraca ksiege ZLECEN (nie tylko wejsc)."""
+def przebieg(S, tryb, rng=None, ile_na_godz=None):
+    """tryb: 'limit' | 'rynek' | 'losowo'. Zwraca ksiege ZLECEN (nie tylko wejsc).
+
+    POPRAWKA 09.10: wczesniej bralem K najlepszych monet PRZED sprawdzeniem, czy
+    nie sa zablokowane — gdy wszystkie trzy byly zajete, nie skladalem nic. Silnik
+    idzie lista DALEJ, az zlozy K nowych. Blad zanizal liczbe wejsc (117 zamiast
+    209) i zawyzal srednia na transakcje (+4,195 zamiast +2,126), bo wybieral
+    tylko monety o najwiekszym ruchu.
+    """
     z, ok, L0, kfill = S["z"], S["ok"], S["L0"], S["kfill"]
     c, ap, mi, idx, kol, ps = S["c"], S["ap"], S["mi"], S["idx"], S["kol"], S["ps"]
     zaj, konce, out = {}, [], []
+    licznik = {}
     for i, t in enumerate(z):
         if idx[t] < GRANICA:
             continue
         kand = np.where(ok[i])[0]
         if not len(kand):
             continue
-        ile = min(K, len(kand))
         if tryb == "losowo":
-            poza = np.where(S["zywy"][i])[0]
-            if len(poza) < ile:
-                continue
-            wybor = rng.choice(poza, size=ile, replace=False)
+            kolejka = np.where(S["zywy"][i])[0]
+            rng.shuffle(kolejka)
+            limit_godz = K if ile_na_godz is None else ile_na_godz.get(t, 0)
         else:
-            wybor = kand[np.argsort(-ap[t][kand])][:ile]
-        for j in wybor:
+            kolejka = kand[np.argsort(-ap[t][kand])]
+            limit_godz = K
+        nowe = 0
+        for j in kolejka:
+            if nowe >= limit_godz:
+                break
             s = kol[j]
             if zaj.get(s, -1) >= t:
                 continue
             zaj[s] = t + HZ
+            nowe += 1
             if tryb == "limit":
                 k = kfill[i, j] if ok[i, j] else 0
                 if not k:
@@ -121,8 +132,9 @@ def przebieg(S, tryb, rng=None):
                 r = ((c[t + HZ, j] / c[t, j] - 1) * 100
                      - (mi[t + HZ] / mi[t] - 1) * 100) - KOSZT - ps[j] - 0.02
                 out.append((idx[t], s, r, 1, HZ))
+        licznik[t] = nowe
     d = pd.DataFrame(out, columns=["t", "sym", "r", "weszlo", "godzin"])
-    return d[np.isfinite(d.r)]
+    return d[np.isfinite(d.r)], licznik
 
 
 def metryki(nazwa, d, dni):
@@ -166,13 +178,13 @@ def main():
         print(f"  {'wariant':<22} {'NETTO':>9} {'zlecen':>7} {'wejsc':>7} {'wypeln':>6} "
               f"{'sr/tx':>8} {'traf.':>6} {'kapital':>8} {'obsun.':>8} {'ogon5%':>8} "
               f"{'sr.straty':>8}", flush=True)
-        lim = przebieg(S, "limit")
-        ryn = przebieg(S, "rynek")
+        lim, na_godz = przebieg(S, "limit")
+        ryn, _ = przebieg(S, "rynek")
         metryki("LIMIT 2,0 (doktryna)", lim, dni)
         metryki("RYNEK w chwili decyzji", ryn, dni)
         kon = []
         for s_ in range(LOSOWAN):
-            los = przebieg(S, "losowo", np.random.default_rng(s_))
+            los, _ = przebieg(S, "losowo", np.random.default_rng(s_), na_godz)
             w = los[los.weszlo == 1]
             kon.append(w.r.sum() if len(w) > 20 else np.nan)
         kon = np.array(kon, float)
