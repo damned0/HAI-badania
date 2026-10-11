@@ -56,7 +56,7 @@ def main():
     rA=pd.DataFrame(Ap).rank(axis=1,pct=True).to_numpy()
     rF=pd.DataFrame(Fu).rank(axis=1,pct=True).to_numpy()   # NaN gdzie brak funding
     sel=(Bz&Zm)&(rA>=PROG_ATR)&is_grana[None,:]
-    print(f"przekrój {nt:,} godzin x {ns:=} monet", flush=True)
+    print(f"przekrój {nt:,} godzin x {len(syms)} monet", flush=True)
 
     def zbierz(rank_fn):
         we,ret,sc=[],[],[]
