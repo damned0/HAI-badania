@@ -38,7 +38,8 @@ def main():
     BB = W.pivot(index="timestamp", columns="sym", values="bbw").reindex(ts)
     syms = CE.columns.to_list(); nt = len(ts)
     C = CE.to_numpy(); Ap = AP.to_numpy(); Rs = RS.to_numpy(); Mo = MO.to_numpy(); Vz = VZ.to_numpy(); Bb = BB.to_numpy()
-    R = (CE.shift(-HZ)/CE - 1)*100
+    R = np.full((nt, len(syms)), np.nan)
+    R[:nt-HZ] = (C[HZ:]/C[:nt-HZ] - 1)*100
     NAD = R - np.nanmean(R, axis=1, keepdims=True)   # nadwyżka ponad rynek
     y = (NAD > PROG).astype(int)
     print(f"przekrój {nt:,} godzin x {len(syms)} monet", flush=True)
