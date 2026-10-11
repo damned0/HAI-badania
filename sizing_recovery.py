@@ -22,8 +22,8 @@ def wsk(g):
     return pd.DataFrame({"timestamp":g.timestamp.values,"close":C.values,"low":L.values,"atr":atr.values,"atrp":(atr/C*100).values,"baz":szer&(poz4>=2),"zm":zm.values})
 
 def main():
-    D=pd.read_parquet("/tmp/opencode/swiece_pelne.parquet"); D["timestamp"]=pd.to_datetime(D.timestamp)
-    F=pd.read_parquet("/tmp/opencode/cvd.parquet"); F["timestamp"]=pd.to_datetime(F.timestamp)
+    D=pd.read_parquet("swiece_pelne.parquet"); D["timestamp"]=pd.to_datetime(D.timestamp)
+    F=pd.read_parquet("cvd.parquet"); F["timestamp"]=pd.to_datetime(F.timestamp)
     grana=D.groupby("sym")["grana"].first()
     W=pd.concat([wsk(g).assign(sym=s) for s,g in D.groupby("sym",sort=True)],ignore_index=True)
     ts=sorted(W.timestamp.unique())
