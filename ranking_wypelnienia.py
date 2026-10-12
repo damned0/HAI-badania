@@ -81,12 +81,16 @@ def przygotuj(D, kol):
         maska = kfill == k
         if not maska.any():
             continue
-        we = tt[:, None] + k
-        wy = we + HZ
-        ok = (wy < n) & maska
+        # POPRAWKA 12.10: `we`/`wy` mialy ksztalt (n,1), a indeksowalem je
+        # kolumna monety (jj do 94) — IndexError, przebieg padl 09.10 i lezal
+        # trzy dni niezauwazony. Godzina wejscia nie zalezy od monety, wiec
+        # liczymy ja wprost z numeru wiersza.
+        ok = ((tt + k + HZ) < n)[:, None] & maska
         ii, jj = np.where(ok)
-        rfill[ii, jj] = ((c[wy[ii, jj], jj] / L0[ii, jj] - 1) * 100
-                         - (mi[wy[ii, jj]] / mi[we[ii, jj]] - 1) * 100) - KOSZT
+        we_i = ii + k
+        wy_i = we_i + HZ
+        rfill[ii, jj] = ((c[wy_i, jj] / L0[ii, jj] - 1) * 100
+                         - (mi[wy_i] / mi[we_i] - 1) * 100) - KOSZT
 
     # --- historia PRZESUNIETA: okno konczy sie 24 h przed decyzja
     wyp = pd.DataFrame((kfill > 0).astype(float), index=CE.index, columns=kol)
