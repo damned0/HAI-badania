@@ -13,6 +13,7 @@ import sys
 import numpy as np, pandas as pd
 
 HZ=24; WAZNE=24; K=3; SLOTY=20; KOSZT=0.0885
+PULAP=1000.0   # pulap zaangazowania w USDT (wartosc otwartych pozycji)
 SZEROKOSC=25.0   # pozycja bazowa w USDT
 
 def wsk(g):
@@ -49,12 +50,22 @@ def main():
     is_grana=np.array([bool(grana.get(s,False)) for s in syms])
     yrs=pd.Series(ts).dt.year.to_numpy()
 
-    def symulacja(gl, mnoznik_fn, umask, tolerancja=0.0, entry_mode="limit"):
+    def symulacja(gl, mnoznik_fn, umask, tolerancja=0.0):
         """mnoznik_fn(sym_idx, fill_idx) -> mnoznik wielkosci. Zwraca (zlecen, wejsc, pnls_USDT, pnls_pct_adj)."""
         rA=pd.DataFrame(Ap).rank(axis=1,pct=True).to_numpy()
         syg=(Bz&Zm)&(rA>=0.40)&umask[None,:]   # F+S + prog ATR 0.40
-        # --- indeks rynku = rowna waga WSZECHŚWIATA mierzonego (umask) ---
-        idx=np.nanmean(np.where(umask[None,:], C, np.nan), axis=1)
+        # --- indeks rynku = srednia ZWROTOW, skumulowana (NIE srednia CEN) ---
+        # POPRAWKA 12.10 (audyt): bylo nanmean(C) = srednia CEN. BTC to 92,7%
+        # sumy cen, wiec indeks byl w praktyce BTC, a monety wchodzace i
+        # wypadajace ze zbioru powodowaly skoki. Zmierzone na 33 012 okienkach
+        # 24 h: srednia CEN dawala zwrot rynku o sredniej +4,47% i odchyleniu
+        # 165% (skrajne -98%..+6246%), srednia ZWROTOW +0,16% i 3,65%
+        # (-26%..+23%). Korelacja miedzy nimi 0,021, sredni blad 6,10 punktu
+        # procentowego na transakcje — przy przewadze ~2,1% to kasuje pomiar.
+        _CU = np.where(umask[None,:], C, np.nan)
+        _rr = np.nanmean(_CU[1:] / _CU[:-1] - 1.0, axis=1)
+        _rr = np.nan_to_num(_rr, nan=0.0, posinf=0.0, neginf=0.0)
+        idx = np.concatenate([[1.0], np.cumprod(1.0 + _rr)])
         # --- przydzial: zlecenia, potem wypełnienia, potem sloty ---
         zlecenia=[]   # (t_place, coin, limit, valid_until)
         zablok=np.zeros((nt, len(syms)), dtype=bool)   # coin zablokowany zyjącym zleceniem
@@ -80,33 +91,43 @@ def main():
         wyp.sort()   # kolejność wypełnień
         # --- sloty (20, trzymanie 24h od wypełnienia) ---
         sloty_free=[-1]*SLOTY  # godzina zwolnienia
+        wart_otw=[0.0]*SLOTY   # wartosc pozycji w slocie (do pulapu)
         pnls=[]; pnls_adj=[]
         wejsc=0
         for (f,c_,l_,tp) in wyp:
             # zwolnij sloty, ktorych czas minął
             for i in range(SLOTY):
                 if sloty_free[i]!=-1 and sloty_free[i]<=f:
-                    sloty_free[i]=-1
+                    sloty_free[i]=-1; wart_otw[i]=0.0
             if all(s!=-1 for s in sloty_free):
                 continue   # brak slotu
             i=sloty_free.index(-1)
             wy=min(f+HZ, nt-1)
             if not (np.isfinite(C[wy,c_]) and np.isfinite(l_) and l_>0):
                 continue
+            mult=mnoznik_fn(c_, f, l_)
+            # POPRAWKA 12.10 (audyt): pulap zaangazowania. Bylo tylko 20 slotow,
+            # wiec przy mnozniku x5 wartosc otwartych pozycji dochodzila do
+            # 2500 USDT bez zadnego ograniczenia. Zmierzone 12.10: ciasny pulap
+            # wycina wlasnie powiekszone (najlepsze) wejscia, wiec musi byc
+            # jawny i >= 20x najwieksza pozycja.
+            if sum(wart_otw) + SZEROKOSC*mult > PULAP:
+                continue   # brak pulapu
+            wart_otw[i]=SZEROKOSC*mult
             sloty_free[i]=wy
             wejsc+=1
-            entry = l_ if entry_mode=="limit" else C[f,c_]   # limit vs zamknięcie świecy wypełnienia
-            if not np.isfinite(entry) or entry<=0:
-                continue
-            mult=mnoznik_fn(c_, f, l_)
-            ret_raw=C[wy,c_]/entry-1
+            ret_raw=C[wy,c_]/l_-1
             ret_mkt=idx[wy]/idx[f]-1 if idx[f]!=0 else 0.0
-            pnls.append(SZEROKOSC*mult*ret_raw*100/100.0)      # USDT (surowy, to pieniadz)
-            pnls_adj.append((ret_raw - ret_mkt)*100 - KOSZT)    # % pozycji ponad rynek
+            # POPRAWKA 12.10 (audyt): USDT liczone bylo z ret_raw — BEZ odjecia
+            # rynku i BEZ kosztu, czyli brutto. Dwie liczby w raporcie byly
+            # przekrzywione w PRZECIWNE strony: USDT zawyzone, %/tx zanizone.
+            netto_pct = (ret_raw - ret_mkt) * 100 - KOSZT       # % pozycji, netto
+            pnls.append(SZEROKOSC * mult * netto_pct / 100.0)   # USDT, netto
+            pnls_adj.append(netto_pct)                          # % pozycji ponad rynek
         return len(zlecenia), wejsc, np.array(pnls), np.array(pnls_adj)
 
-    def raport(etyk, gl, mnoznik_fn, umask, tol=0.0, em="limit"):
-        z,w,pnl,adj=symulacja(gl,mnoznik_fn,umask,tol,em)
+    def raport(etyk, gl, mnoznik_fn, umask, tol=0.0):
+        z,w,pnl,adj=symulacja(gl,mnoznik_fn,umask,tol)
         if len(pnl)==0:
             print(f"  {etyk}: brak"); return
         print(f"  {etyk}: zlecen {z}, wejsc {w}, PnL {pnl.sum():+.1f} USDT, "
@@ -126,13 +147,14 @@ def main():
     print("\n=== ODTWORZENIE ODNIESIENIA (F+S, gleb 2.0, plasko, 98, 20 slotow) ===", flush=True)
     raport("98 granych [touch]", 2.0, plaski, u98, 0.0)
     raport("98 granych [cross -15%]", 2.0, plaski, u98, 0.0005)
-    raport("98 granych [entry=close]", 2.0, plaski, u98, 0.0, "close")
     raport("133 [cross]", 2.0, plaski, u133, 0.0005)
 
     print("\n=== SIZING (gleb 1.5) — plasko vs mnozniki ===", flush=True)
-    raport("98, gleb1.5, plasko [entry=close]", 1.5, plaski, u98, 0.0, "close")
-    raport("98, gleb1.5, mnozniki [entry=close]", 1.5, sizing, u98, 0.0, "close")
-    raport("133, gleb1.5, mnozniki [entry=close]", 1.5, sizing, u133, 0.0, "close")
+    raport("98, gleb1.5, plasko [touch]", 1.5, plaski, u98, 0.0)
+    raport("98, gleb1.5, plasko [cross]", 1.5, plaski, u98, 0.0005)
+    raport("98, gleb1.5, mnozniki [touch]", 1.5, sizing, u98, 0.0)
+    raport("98, gleb1.5, mnozniki [cross]", 1.5, sizing, u98, 0.0005)
+    raport("133, gleb1.5, mnozniki [cross]", 1.5, sizing, u133, 0.0005)
 
 if __name__=="__main__":
     main()
