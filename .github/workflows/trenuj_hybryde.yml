@@ -1,0 +1,71 @@
+name: trenuj-hybryde
+on: { workflow_dispatch: }
+jobs:
+  trening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "scikit-learn>=1.5" "lightgbm>=4.5" "xgboost>=2.1" "catboost>=1.2" "joblib>=1.4" "scipy>=1.14"
+      - name: kontrola bibliotek PRZED przebiegiem
+        run: |
+          python - <<'EOF'
+          import importlib.util
+          brak = [m for m in ("pandas","numpy","pyarrow","sklearn","lightgbm","xgboost","catboost","joblib","scipy")
+                  if importlib.util.find_spec(m) is None]
+          print("brakujace biblioteki:", brak or "zadnych")
+          assert not brak, brak
+          EOF
+      - name: zbior z wydania
+        run: |
+          gh release download zbior-hybryda-12102026 --repo damned0/HAI-badania \
+            --pattern 'hybryda_1.5_1.5_6_od2023.parquet'
+          python - <<'EOF'
+          import pyarrow.parquet as pq
+          k = set(pq.ParquetFile("hybryda_1.5_1.5_6_od2023.parquet").schema.names)
+          zle = sorted(c for c in k if "_4h" in c or "_1d" in c)
+          print("kolumn:", len(k), "| przeciekowe 4h/1d w ZBIORZE:", zle or "ZADNEJ")
+          assert not zle, zle
+          for w in ("symbol","_t","_koszt_atr","r_1.5_1.5_6_L","r_1.5_1.5_6_S"):
+              assert w in k, w
+          print("zbior w porzadku")
+          EOF
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: trening obu stron (L i S) na czystym zbiorze
+        run: |
+          set -o pipefail
+          mkdir -p paczka_hybryda
+          python hybryda_final.py \
+            --przygotowany hybryda_1.5_1.5_6_od2023.parquet \
+            --katalog paczka_hybryda \
+            --etykiety "1.5,1.5,6,L;1.5,1.5,6,S" \
+            --ile 10 --wiersze 600000 --procesy 3 \
+            --dni-ref 7 --embargo 7 | tee wynik_trening_hybryda.txt
+      - name: KONTROLA po treningu — zadna cecha z przyszlosci
+        run: |
+          python - <<'EOF'
+          import glob, json, joblib
+          zle_all, modeli = {}, 0
+          for p in sorted(glob.glob("paczka_hybryda/*/model_*.pkl")):
+              d = joblib.load(p); modeli += 1
+              c = d.get("cechy") or []
+              zle = [x for x in c if "_4h" in x or "_1d" in x]
+              if zle: zle_all[p] = zle
+          print(f"modeli: {modeli}")
+          print("modele z cechami 4h/1d:", zle_all or "ZADEN")
+          for p in sorted(glob.glob("paczka_hybryda/*/paczka.json")):
+              j = json.load(open(p))
+              print(f"\n{p}: zbior_md5 {j.get('zbior_md5')}, trening przed {j.get('trening_przed')}")
+              for m in j.get("modele", []):
+                  print(f"   {m['typ']:<4} AUC_ref {m['auc_ref']:.3f}  n_trening {m['n_trening']:,}  cechy {len(m['cechy'])}")
+          assert not zle_all, zle_all
+          print("\nKONTROLA PRZESZLA: zadna cecha z przyszlosci w zadnym modelu")
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paczka-hybryda-czysta
+          path: |
+            wynik_trening_hybryda.txt
+            paczka_hybryda/**
