@@ -34,7 +34,7 @@ jobs:
             --katalog wyniki_hybryda \
             --etykieta "1.5,1.5,6,L" \
             --okna 12 --dni 45 --embargo 7 \
-            --procesy 3 --wiersze 600000 \
+            --procesy 3 --wiersze 600000 --tx 7.5 \
             --bez-silnika | tee wynik_wfv_hybryda.txt
       - uses: actions/upload-artifact@v4
         with:
