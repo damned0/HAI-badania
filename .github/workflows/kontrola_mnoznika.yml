@@ -1,0 +1,14 @@
+name: kontrola-mnoznika
+on: { workflow_dispatch: }
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: set -o pipefail; python kontrola_mnoznika.py | tee wynik_kontrola_mnoznika.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: wynik-kontrola-mnoznika, path: wynik_kontrola_mnoznika.txt }
