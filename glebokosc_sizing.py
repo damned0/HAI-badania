@@ -60,8 +60,8 @@ def main():
         ok=np.isfinite(c6); hi=ok&(c6>0)
         w=np.where(hi,3.0,1.0)
         suma3=np.sum(ret*w)
-        print(f"{gl:>6.1f} {len(we):>6} {len(we)/lata:>6.2f} {net.mean():>+8.3f}% "
-              f"{(net>0).mean()*100:>5.1f}% {np.median(net):>+7.3f}% | {suma3:>+9.0f} {len(we)/lata:>8.2f}")
+        print(f"{gl:>6.1f} {len(we):>6} {len(we)/lata:>7.1f} {np.nanmean(net):>+8.3f}% "
+              f"{np.nanmean(net>0)*100:>5.1f}% {np.nanmedian(net):>+7.3f}% | {np.nansum(ret*w):>+9.0f}")
 
 if __name__=="__main__":
     main()
