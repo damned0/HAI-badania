@@ -32,7 +32,7 @@ jobs:
           python wfv_hybrydy.py \
             --przygotowany hybryda_1.5_1.5_6_od2023.parquet \
             --katalog wyniki_hybryda \
-            --etykieta "1.5,1.5,6,S" \
+            --etykieta "1.5,1.5,6,L" \
             --okna 12 --dni 45 --embargo 7 \
             --procesy 3 --wiersze 600000 \
             --bez-silnika | tee wynik_wfv_hybryda.txt
