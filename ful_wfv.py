@@ -49,7 +49,7 @@ def main():
     is_grana=np.array([bool(grana.get(s,False)) for s in syms])
     yrs=pd.Series(ts).dt.year.to_numpy()
 
-    def symulacja(gl, mnoznik_fn, umask, tolerancja=0.0):
+    def symulacja(gl, mnoznik_fn, umask, tolerancja=0.0, entry_mode="limit"):
         """mnoznik_fn(sym_idx, fill_idx) -> mnoznik wielkosci. Zwraca (zlecen, wejsc, pnls_USDT, pnls_pct_adj)."""
         rA=pd.DataFrame(Ap).rank(axis=1,pct=True).to_numpy()
         syg=(Bz&Zm)&(rA>=0.40)&umask[None,:]   # F+S + prog ATR 0.40
@@ -95,15 +95,18 @@ def main():
                 continue
             sloty_free[i]=wy
             wejsc+=1
+            entry = l_ if entry_mode=="limit" else C[f,c_]   # limit vs zamknięcie świecy wypełnienia
+            if not np.isfinite(entry) or entry<=0:
+                continue
             mult=mnoznik_fn(c_, f, l_)
-            ret_raw=C[wy,c_]/l_-1
+            ret_raw=C[wy,c_]/entry-1
             ret_mkt=idx[wy]/idx[f]-1 if idx[f]!=0 else 0.0
             pnls.append(SZEROKOSC*mult*ret_raw*100/100.0)      # USDT (surowy, to pieniadz)
             pnls_adj.append((ret_raw - ret_mkt)*100 - KOSZT)    # % pozycji ponad rynek
         return len(zlecenia), wejsc, np.array(pnls), np.array(pnls_adj)
 
-    def raport(etyk, gl, mnoznik_fn, umask, tol=0.0):
-        z,w,pnl,adj=symulacja(gl,mnoznik_fn,umask,tol)
+    def raport(etyk, gl, mnoznik_fn, umask, tol=0.0, em="limit"):
+        z,w,pnl,adj=symulacja(gl,mnoznik_fn,umask,tol,em)
         if len(pnl)==0:
             print(f"  {etyk}: brak"); return
         print(f"  {etyk}: zlecen {z}, wejsc {w}, PnL {pnl.sum():+.1f} USDT, "
@@ -123,14 +126,13 @@ def main():
     print("\n=== ODTWORZENIE ODNIESIENIA (F+S, gleb 2.0, plasko, 98, 20 slotow) ===", flush=True)
     raport("98 granych [touch]", 2.0, plaski, u98, 0.0)
     raport("98 granych [cross -15%]", 2.0, plaski, u98, 0.0005)
+    raport("98 granych [entry=close]", 2.0, plaski, u98, 0.0, "close")
     raport("133 [cross]", 2.0, plaski, u133, 0.0005)
 
     print("\n=== SIZING (gleb 1.5) — plasko vs mnozniki ===", flush=True)
-    raport("98, gleb1.5, plasko [touch]", 1.5, plaski, u98, 0.0)
-    raport("98, gleb1.5, plasko [cross]", 1.5, plaski, u98, 0.0005)
-    raport("98, gleb1.5, mnozniki [touch]", 1.5, sizing, u98, 0.0)
-    raport("98, gleb1.5, mnozniki [cross]", 1.5, sizing, u98, 0.0005)
-    raport("133, gleb1.5, mnozniki [cross]", 1.5, sizing, u133, 0.0005)
+    raport("98, gleb1.5, plasko [entry=close]", 1.5, plaski, u98, 0.0, "close")
+    raport("98, gleb1.5, mnozniki [entry=close]", 1.5, sizing, u98, 0.0, "close")
+    raport("133, gleb1.5, mnozniki [entry=close]", 1.5, sizing, u133, 0.0, "close")
 
 if __name__=="__main__":
     main()
