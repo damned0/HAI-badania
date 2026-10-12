@@ -29,9 +29,10 @@ def wsk(g):
 
 def main():
     D=pd.read_parquet("swiece_pelne.parquet"); D["timestamp"]=pd.to_datetime(D.timestamp)
-    D=D[D.timestamp >= "2025-01-01"]
+    OD="2025-01-01" if len(sys.argv)<2 or sys.argv[1]!="pelny" else "2023-01-01"
+    D=D[D.timestamp >= OD]
     grana=D.groupby("sym")["grana"].first()
-    print(f"okres od 2025-01-01: {D.timestamp.min():%Y-%m-%d} .. {D.timestamp.max():%Y-%m-%d}, "
+    print(f"okres od {OD}: {D.timestamp.min():%Y-%m-%d} .. {D.timestamp.max():%Y-%m-%d}, "
           f"{D.sym.nunique()} monet", flush=True)
     W=pd.concat([wsk(g).assign(sym=s) for s,g in D.groupby("sym",sort=True)],ignore_index=True)
     ts=sorted(W.timestamp.unique())
@@ -48,12 +49,12 @@ def main():
     is_grana=np.array([bool(grana.get(s,False)) for s in syms])
     yrs=pd.Series(ts).dt.year.to_numpy()
 
-    def symulacja(gl, mnoznik_fn, umask):
+    def symulacja(gl, mnoznik_fn, umask, tolerancja=0.0):
         """mnoznik_fn(sym_idx, fill_idx) -> mnoznik wielkosci. Zwraca (zlecen, wejsc, pnls_USDT, pnls_pct_adj)."""
         rA=pd.DataFrame(Ap).rank(axis=1,pct=True).to_numpy()
         syg=(Bz&Zm)&(rA>=0.40)&umask[None,:]   # F+S + prog ATR 0.40
-        # --- indeks rynku (rowna waga wszystkich monet) do odjecia ---
-        idx=np.nanmean(C,axis=1)
+        # --- indeks rynku = rowna waga WSZECHŚWIATA mierzonego (umask) ---
+        idx=np.nanmean(np.where(umask[None,:], C, np.nan), axis=1)
         # --- przydzial: zlecenia, potem wypełnienia, potem sloty ---
         zlecenia=[]   # (t_place, coin, limit, valid_until)
         zablok=np.zeros((nt, len(syms)), dtype=bool)   # coin zablokowany zyjącym zleceniem
@@ -73,7 +74,7 @@ def main():
         for (tp,c_,l_,vu) in zlecenia:
             f=-1
             for k in range(tp+1, vu+1):
-                if Lm[k,c_]<=l_: f=k; break
+                if Lm[k,c_]<=l_*(1-tolerancja): f=k; break
             if f>=0:
                 wyp.append((f,c_,l_,tp))
         wyp.sort()   # kolejność wypełnień
@@ -101,8 +102,8 @@ def main():
             pnls_adj.append((ret_raw - ret_mkt)*100 - KOSZT)    # % pozycji ponad rynek
         return len(zlecenia), wejsc, np.array(pnls), np.array(pnls_adj)
 
-    def raport(etyk, gl, mnoznik_fn, umask):
-        z,w,pnl,adj=symulacja(gl,mnoznik_fn,umask)
+    def raport(etyk, gl, mnoznik_fn, umask, tol=0.0):
+        z,w,pnl,adj=symulacja(gl,mnoznik_fn,umask,tol)
         if len(pnl)==0:
             print(f"  {etyk}: brak"); return
         print(f"  {etyk}: zlecen {z}, wejsc {w}, PnL {pnl.sum():+.1f} USDT, "
@@ -120,13 +121,16 @@ def main():
     u133=np.ones(len(syms),bool)
 
     print("\n=== ODTWORZENIE ODNIESIENIA (F+S, gleb 2.0, plasko, 98, 20 slotow) ===", flush=True)
-    raport("98 granych", 2.0, plaski, u98)
-    raport("133", 2.0, plaski, u133)
+    raport("98 granych [touch]", 2.0, plaski, u98, 0.0)
+    raport("98 granych [cross -15%]", 2.0, plaski, u98, 0.0005)
+    raport("133 [cross]", 2.0, plaski, u133, 0.0005)
 
     print("\n=== SIZING (gleb 1.5) — plasko vs mnozniki ===", flush=True)
-    raport("98, gleb1.5, plasko", 1.5, plaski, u98)
-    raport("98, gleb1.5, z mnoznikami (close>limit x3 + mlotek x5)", 1.5, sizing, u98)
-    raport("133, gleb1.5, z mnoznikami", 1.5, sizing, u133)
+    raport("98, gleb1.5, plasko [touch]", 1.5, plaski, u98, 0.0)
+    raport("98, gleb1.5, plasko [cross]", 1.5, plaski, u98, 0.0005)
+    raport("98, gleb1.5, mnozniki [touch]", 1.5, sizing, u98, 0.0)
+    raport("98, gleb1.5, mnozniki [cross]", 1.5, sizing, u98, 0.0005)
+    raport("133, gleb1.5, mnozniki [cross]", 1.5, sizing, u133, 0.0005)
 
 if __name__=="__main__":
     main()
