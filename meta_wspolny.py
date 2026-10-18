@@ -9,7 +9,7 @@ SYSTEMY (model A: dolek 0,05% pod limitem, koszt 0,0885%/transakcje, kazda monet
   DEV  16% / 24 h / 48 h                                           (jw.)
 CECHY tylko z OSTATNIEJ ZAMKNIETEJ godziny w chwili POSTAWIENIA zlecenia (nie wypelnienia — przeciek chwili).
 PODZIAL: uczenie na wypelnieniach zamknietych przed 2024-11-29, ocena na postawionych od 2024-12-01.
-PROGI z modelu uczonego na pierwszych 80% okresu uczenia, zastosowanego do ostatnich 20% (bez zagladania w ocene).
+PROGI biezace: kwantyle ocen wypelnien z ostatnich 60 dni przed postawieniem (przyczynowo); na start progi z uczenia.\n(wersja 1 brala progi z innego modelu -> filtr -20% odcinal ~2/3 wejsc; poprawione 18.10)
 PORTFEL: osobny dla kazdego systemu, stawka bazowa 50, pulap zaangazowania 1000.
 KONTROLA: te same decyzje (mnozniki / odrzucenia) rozdane losowo miedzy wypelnienia TEGO SAMEGO dnia i systemu, 200 losowan.
 Porownanie: model wspolny vs osobny model dla kazdego systemu.
@@ -128,11 +128,21 @@ def opis(w):
             f"lata {' / '.join(f'{k}: {v:+.0f}' for k, v in w['lata'].items())}")
 
 
-def warianty(sc, q):
-    return {"FILTR -20%": np.where(sc < q[0], 0.0, 1.0),
-            "FILTR -40%": np.where(sc < q[2], 0.0, 1.0),
-            "STAWKA 0,5/1/2": np.where(sc < q[1], 0.5, np.where(sc > q[3], 2.0, 1.0)),
-            "STAWKA x2 gora": np.where(sc > q[3], 2.0, 1.0)}
+def progi_biezace(sc, tp, tf, q0):
+    """PROGI PRZYCZYNOWE: dla zlecenia postawionego w chwili tp — kwantyle ocen wypelnien z ostatnich 60 dni,
+    ktore wypelnily sie PRZED tp (ich ocena i fakt wypelnienia sa wtedy znane). Za malo (<30) -> progi z uczenia."""
+    o = np.argsort(tf); tfs, scs = tf[o], sc[o]; Q = np.empty((len(sc), 4))
+    for i in range(len(sc)):
+        a = np.searchsorted(tfs, tp[i] - 60 * 86_400_000); b = np.searchsorted(tfs, tp[i])
+        Q[i] = np.quantile(scs[a:b], [0.2, 1 / 3, 0.4, 2 / 3]) if b - a >= 30 else q0
+    return Q
+
+
+def warianty(sc, Q):
+    return {"FILTR -20%": np.where(sc < Q[:, 0], 0.0, 1.0),
+            "FILTR -40%": np.where(sc < Q[:, 2], 0.0, 1.0),
+            "STAWKA 0,5/1/2": np.where(sc < Q[:, 1], 0.5, np.where(sc > Q[:, 3], 2.0, 1.0)),
+            "STAWKA x2 gora": np.where(sc > Q[:, 3], 2.0, 1.0)}
 
 
 def ocena(sc_all, pr, etyk):
@@ -148,7 +158,9 @@ def ocena(sc_all, pr, etyk):
         w0 = portfel(tf, tx, r, np.ones(len(r)))
         print(f"  BAZA (wszystko, 50)      {opis(w0)}")
         grupy = pd.Series(np.arange(len(r))).groupby(Es.dzien.to_numpy()).apply(lambda x: x.to_numpy()).tolist()
-        for nazwa, mult in warianty(sc, pr[s]).items():
+        Q = progi_biezace(sc, Es.t_post.to_numpy(), tf, pr[s])
+        for nazwa, mult in warianty(sc, Q).items():
+            if nazwa.startswith("FILTR"): print(f"    ({nazwa}: odrzucone {np.mean(mult == 0):.0%} wypelnien)")
             w = portfel(tf, tx, r, mult); L_ = []
             for _ in range(LOS):
                 mm = mult.copy()
