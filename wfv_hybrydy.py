@@ -249,7 +249,8 @@ def main():
                         okien_plus=int((po_oknach > 0).sum()), okien=int(len(po_oknach)),
                         najgorsze_okno=po_oknach.min(), najlepsze_okno=po_oknach.max()))
         X = S[["symbol", "_t"]].copy(); X["akcja"] = -1 if ST == "S" else 1
-        X["ts_ms"] = X["_t"].astype("datetime64[ms]").astype("int64"); X["okno"] = S.okno.values; syg[nm] = X
+        X["ts_ms"] = X["_t"].astype("datetime64[ms]").astype("int64"); X["okno"] = S.okno.values
+        X["ev_atr"] = ev.values; X["wynik_atr"] = S[KOL].values; syg[nm] = X     # 18.10: wynik po kosztach i przed, w rozstepach
         if nm in a.zapisz_sygnaly.split(","):
             X.to_parquet(f"{a.katalog}/sygnaly_{nm.replace('|', '_').replace('+', 'p').replace('*', '')}.parquet", index=False)
     R = pd.DataFrame(wyn).sort_values("ev", ascending=False)
