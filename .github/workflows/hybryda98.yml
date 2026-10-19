@@ -17,7 +17,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
       - name: przebudowa zbioru
         run: set -o pipefail; python zbuduj_zbior98.py 2>&1 | grep -v " INFO " | tee wynik_zbior98.txt
-        env: { HAI_WH: "${{ github.workspace }}/root/data_warehouse", HAI_ROOT: "${{ github.workspace }}/root", HAI_N_PARALLEL: "4" }
+        env: { HAI_WH: "${{ github.workspace }}/root/data_warehouse", HAI_ROOT: "${{ github.workspace }}/root", HAI_N_PARALLEL: "2" }
       - name: wydanie ze zbiorem
         run: |
           gh release view zbior-hybryda98-19102026 --repo damned0/HAI-badania >/dev/null 2>&1 || \
