@@ -46,7 +46,7 @@ def nogi_dok(S, Z, tryb, d, H, ost, sys_, st1, st2, st_dod):
         lo = l[tw1 + 1:ex + 1, j]; lo = lo[np.isfinite(lo)]
         m1 = (min(lo.min() if len(lo) else l1, l1 * (1 - ost)) / l1 - 1) * 100
         w1, w2 = (st_dod if typ == 0 else (st1, st2))
-        e = dict(sys=sys_, j=j, t1=tw1 + 0.5, wyj=ex + 1.0, r1=r1, m1=m1, w1=w1, t2=None, ce1=l1)
+        e = dict(sys=sys_, j=j, t1=tw1 + 0.5, wyj=ex + 1.0, r1=r1, m1=m1, w1=w1, t2=None, ce1=l1, t0=t, do=t + kon + 1)
         if tw2 and tw2 < ex and l2 > 0:
             lo2 = l[tw2 + 1:ex + 1, j]; lo2 = lo2[np.isfinite(lo2)]
             r2 = (c[ex, j] / l2 - 1) * 100 - KOSZT
