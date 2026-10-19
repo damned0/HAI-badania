@@ -21,6 +21,8 @@ p = cd.p
 STREFA, MS_H = 0.08, ZS.MS_H
 SZYBKO = os.environ.get("SZYBKO") == "1"
 TU = os.path.dirname(os.path.abspath(__file__))
+REZIM = os.environ.get("REZIM") == "1"
+JEDEN = os.environ.get("KWOTY") == "1" or REZIM
 
 
 def wczytaj(zb):
@@ -42,7 +44,7 @@ def main():
     F = pd.read_parquet(os.path.join(TU, "funding.parquet")); F["timestamp"] = pd.to_datetime(F.timestamp)
     r_ = F.funding_rate.astype(float); F["r"] = np.where(r_.abs() > 0.02, r_ / 100, r_)
     sy = pd.read_parquet(ZS.SYG)
-    for zb in (("98",) if (SZYBKO or os.environ.get("KWOTY") == "1") else ("98", "gate")):
+    for zb in (("98",) if (SZYBKO or JEDEN) else ("98", "gate")):
         D, S, kol, idx = wczytaj(zb); n = S["c"].shape[0]; K3 = np.full(n, 3)
         h_, l_, c_ = S["h"], S["l"], S["c"]
         Z = cd.zlecenia(S, K3); Zd = cd.zlecenia(S, K3, siatka=True)
@@ -82,7 +84,7 @@ def main():
             hyb.append(dict(sys="HYB", j=j, t1=f + 0.5, wyj=f + kk + 1.0, r1=(wy / lim - 1) * 100 - 0.0885, ce1=lim, w1=25.0,
                             t2=None, m1=(sl / lim - 1) * 100, pl1=t + 1, do1=t + 2, fill1=f, ost=o_))
         FN = {}
-        for g in ((0.12,) if (SZYBKO or os.environ.get("KWOTY") == "1") else (0.12, 0.10, 0.08)):
+        for g in ((0.12,) if (SZYBKO or JEDEN) else (0.12, 0.10, 0.08)):
             FN[g] = W.nogi_fnl(S, kol, idx, 0.0075, g, 144)
             for e in FN[g]: e.update(pl1=e["t1"] - 4, do1=e["t1"] + 5 / 60, fill1=e["t1"], f5=True)
         wszystkie = [e for e in baza + hyb + sum(FN.values(), []) if e["t1"] >= od]
@@ -138,6 +140,73 @@ def main():
             return R
         a25 = max(int(idx.get_indexer([pd.Timestamp("2025-02-24")])[0]), od)
         b26 = int(idx.get_indexer([pd.Timestamp("2026-08-18")])[0])
+        if REZIM:                                         # 19.10 "policz z hybryda z podzialem rezimowym"
+            R = kolejka(0.12); slots, proc = 20, 5.0
+            # strefa SAMYCH doktryn (bez limitow hybrydy): ile monet w godzinie jest w 8% nad limitem DEV/SNP/FNL
+            bl_dok = np.zeros((n, len(kol)))
+            for Zl, lf in ((Zd, lambda t, j: c_[t, j] * 0.86), (Z, lambda t, j: c_[t, j] - 2.0 * S["atr"][t, j])):
+                for t, j, typ, anul in Zl:
+                    if t < od - 30: continue
+                    v = lf(t, j)
+                    if np.isfinite(v) and v > 0:
+                        b = min(t + 25, anul, n); bl_dok[t + 1:b, j] = np.maximum(bl_dok[t + 1:b, j], v)
+            ml = np.fmax(bl_dok, np.nan_to_num(ref * (1 - 0.12), nan=0.0))
+            with np.errstate(invalid="ignore", divide="ignore"):
+                dd_ = np.where(ml > 0, l_ / ml - 1, np.inf)
+            w_strefie = (np.where(np.isfinite(dd_), dd_, np.inf) <= STREFA).sum(axis=1)
+            # rezim rynku w chwili DECYZJI (godzina przed postawieniem zlecenia), indeks = srednia ZWROTOW 98 monet
+            with np.errstate(invalid="ignore", divide="ignore"):
+                rr = np.nanmean(c_[1:] / c_[:-1] - 1, axis=1)
+            I = np.concatenate([[1.0], np.cumprod(1 + np.nan_to_num(rr))])
+            r24 = np.full(n, np.nan); r168 = np.full(n, np.nan)
+            r24[24:] = I[24:] / I[:-24] - 1; r168[168:] = I[168:] / I[:-168] - 1
+            REZ = ["panika", "spadek", "boki", "wzrost"]
+            rez = np.where(r24 < -0.04, 0, np.where(r168 < -0.05, 1, np.where(r168 > 0.05, 3, 2)))
+            rh = lambda pl: int(rez[min(max(int(np.floor(pl)) - 1, 0), n - 1)])
+            udz_h = {k: (rez[a25:b26] == i).mean() for i, k in enumerate(REZ)}
+            print("  rezimy (indeks 98 monet; panika = 24 h < -4%, spadek/wzrost = 7 dni < -5% / > +5%), udzial godzin 2025-02..2026-08: "
+                  + ", ".join(f"{k} {v:.0%}" for k, v in udz_h.items()), flush=True)
+            def baza_ok(e, czas, n_otw):
+                h = int(np.floor(czas)); rk = R.get((h, e["j"]))
+                if rk is None: rk = R.get((h - 1, e["j"]), 0)
+                return rk < slots - n_otw
+            def war(rezerwa=0, spokoj=False, tylko=None):
+                def f(e, czas, n_otw):
+                    if not baza_ok(e, czas, n_otw): return False
+                    if e["sys"] != "HYB": return True
+                    h = int(np.floor(czas)) - 1
+                    if rezerwa and n_otw > slots - rezerwa: return False
+                    if spokoj and w_strefie[max(h, 0)] > 0: return False
+                    if tylko is not None and rh(e["pl1"]) not in tylko: return False
+                    return True
+                return f
+            Pd, Ph = gotowe(baza + FN[0.12]), gotowe(baza + FN[0.12] + hyb)
+            WAR = [("bez hybrydy", Pd, war()), ("z hybryda (DZIS)", Ph, war())]
+            WAR += [(f"hybryda gdy wolnych >= {k}", Ph, war(rezerwa=k)) for k in (4, 6, 8, 10)]
+            WAR += [("hybryda gdy doktryny poza strefa", Ph, war(spokoj=True)),
+                    ("wolnych >= 8 + poza strefa", Ph, war(rezerwa=8, spokoj=True))]
+            WAR += [(f"hybryda TYLKO: {REZ[i]}", Ph, war(tylko={i})) for i in range(4)]
+            WAR += [("hybryda bez paniki", Ph, war(tylko={1, 2, 3})), ("hybryda: boki + wzrost", Ph, war(tylko={2, 3}))]
+            pol = (a25 + b26) // 2; wyn = {}
+            for nazwa, P_, dz in WAR:
+                ss = ["DEV", "SNP", "FNL", "HYB"]
+                w = z.graj(P_, S, idx, ss, 1000, proc, 1, False, a25, b26, max_poz=slots, hyb_blok=(30, 2), bezp=BZ, dozwol=dz)
+                hv = [z.graj(P_, S, idx, ss, 1000, proc, 1, False, a, b, max_poz=slots, hyb_blok=(30, 2), bezp=BZ, dozwol=dz)["rok"]
+                      for a, b in ((a25, pol), (pol, b26))]
+                wyn[nazwa] = w
+                dni = (idx[b26 - 1] - idx[a25]).days / 365.25
+                print(f"\n  {nazwa:<34} | WR {w['tr']:5.1%} | TxPD {w['txpd']:4.2f} | PF {w['pf']:4.2f} | na rok {pln(w['rok']):>8} | "
+                      f"spadek {w['dd_ch']:5.1f}% | polowy {pln(hv[0])} / {pln(hv[1])} | HYB {pln(w['udz'].get('HYB', 0) / dni)}/rok", flush=True)
+                b0 = wyn.get("bez hybrydy")
+                for i, k in enumerate(REZ):
+                    th = [x for x in w["tx"] if x[1] == "HYB" and rh(x[0]) == i]
+                    td = [x for x in w["tx"] if x[1] != "HYB" and rh(x[0]) == i]
+                    dok = sum(x[2] for x in td)
+                    d0 = sum(x[2] for x in b0["tx"] if rh(x[0]) == i) if b0 is not None else dok
+                    hw = np.mean([x[2] > 0 for x in th]) if th else float("nan")
+                    print(f"      {k:<7} ({udz_h[k]:4.0%} czasu) | HYB {len(th) / dni:5.0f} tx/rok WR {hw:5.1%} {pln(sum(x[2] for x in th) / dni):>7}/rok"
+                          f" | doktryny {len(td) / dni:4.0f} tx/rok {pln(dok / dni):>7}/rok (wypchniete przez HYB: {pln((dok - d0) / dni):>6}/rok)", flush=True)
+            continue
         if os.environ.get("KWOTY") == "1":                # 19.10 "starajmy sie dzielic sloty na instancje"
             R = kolejka(0.12); slots, proc = 20, 5.0
             def dozwol(e, czas, n_otw, R=R, slots=slots):

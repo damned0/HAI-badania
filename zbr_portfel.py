@@ -175,7 +175,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             lik = L > 1 and e["m1"] <= prog_lik
             pnl = (-w / L - w * KOSZT / 100) if lik else e["r1"] / 100 * w
             likw += lik
-            otw[i] = dict(j=e["j"], sys=e["sys"], w=w, pnl=pnl, wyj=e["wyj"], t1=e["t1"], nogi=[(e["t1"], e["ce1"], w, lik)])
+            otw[i] = dict(j=e["j"], sys=e["sys"], w=w, pnl=pnl, wyj=e["wyj"], t1=e["t1"], pl=e.get("pl1", e["t1"]), nogi=[(e["t1"], e["ce1"], w, lik)])
             zaj_monety[e["j"]] = i; zaang += w; heapq.heappush(wyj, (e["wyj"], i))
         else:
             v = otw.get(i)
@@ -191,7 +191,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     a = np.array([z[1] for z in zamk]); tz = np.array([z[0] for z in zamk]); sy = np.array([z[2] for z in zamk])
     if not len(a):                                   # okno bez zadnej transakcji (WFV, 19.10)
         return dict(rok=0.0, cagr=0.0, kon=float(saldo0), txpd=0.0, tr=0.0, pf=0.0, dd_r=0.0, dd_ch=0.0, g10=0.0, likw=0,
-                    lata=pd.Series(dtype=float), udz={s: 0.0 for s in systemy}, hb=hb, bz=bz)
+                    lata=pd.Series(dtype=float), udz={s: 0.0 for s in systemy}, hb=hb, bz=bz, tx=[])
     n = S["c"].shape[0]; c = S["c"]
     # krzywa godzinowa: zrealizowane + wycena otwartych po zamknieciu godziny
     rz = np.zeros(n + 2); np.add.at(rz, np.minimum(np.ceil(tz).astype(int), n + 1), a); rz = np.cumsum(rz)[:n]
@@ -217,7 +217,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     return dict(rok=a.sum() / dni * 365.25, cagr=((kon / saldo0) ** (365.25 / dni) - 1) * 100 if kon > 0 else -100,
                 kon=kon, txpd=len(a) / dni, tr=(a > 0).mean(), pf=a[a > 0].sum() / max(1e-9, -a[a < 0].sum()),
                 dd_r=((kap_r - szc) / szc).min() * 100, dd_ch=dd_ch, g10=dz.sort_values().iloc[:10].sum(), likw=likw,
-                lata=lata, udz=udz, hb=hb, bz=bz)
+                lata=lata, udz=udz, hb=hb, bz=bz, tx=[(v["pl"], v["sys"], v["pnl"]) for v in poz])
 
 
 def opis(w, saldo0):
