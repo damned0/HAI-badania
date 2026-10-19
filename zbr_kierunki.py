@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ZBR — KIERUNKI NA WR I TxPD (2026-10-19, "jakies kierunki na lepszy WR i TxPD" -> "Koduj GH").
+"""ZBR — KIERUNKI NA WR I TxPD (+ tryb KWOTY=1: podzial 20 miejsc na zrodla) (2026-10-19, "jakies kierunki na lepszy WR i TxPD" -> "Koduj GH").
 
 Wszystko w symulatorze "jak na gieldzie" (zbr_dokladnie): strefa 8% na swiecach 1m, kolejka do wolnego miejsca (najblizsze
 limitowi pierwsze), prawdziwy funding, bezpieczniki ZBR, model wypelnien C, stala stawka. Siatka:
@@ -42,7 +42,7 @@ def main():
     F = pd.read_parquet(os.path.join(TU, "funding.parquet")); F["timestamp"] = pd.to_datetime(F.timestamp)
     r_ = F.funding_rate.astype(float); F["r"] = np.where(r_.abs() > 0.02, r_ / 100, r_)
     sy = pd.read_parquet(ZS.SYG)
-    for zb in (("98",) if SZYBKO else ("98", "gate")):
+    for zb in (("98",) if (SZYBKO or os.environ.get("KWOTY") == "1") else ("98", "gate")):
         D, S, kol, idx = wczytaj(zb); n = S["c"].shape[0]; K3 = np.full(n, 3)
         h_, l_, c_ = S["h"], S["l"], S["c"]
         Z = cd.zlecenia(S, K3); Zd = cd.zlecenia(S, K3, siatka=True)
@@ -82,7 +82,7 @@ def main():
             hyb.append(dict(sys="HYB", j=j, t1=f + 0.5, wyj=f + kk + 1.0, r1=(wy / lim - 1) * 100 - 0.0885, ce1=lim, w1=25.0,
                             t2=None, m1=(sl / lim - 1) * 100, pl1=t + 1, do1=t + 2, fill1=f, ost=o_))
         FN = {}
-        for g in ((0.12,) if SZYBKO else (0.12, 0.10, 0.08)):
+        for g in ((0.12,) if (SZYBKO or os.environ.get("KWOTY") == "1") else (0.12, 0.10, 0.08)):
             FN[g] = W.nogi_fnl(S, kol, idx, 0.0075, g, 144)
             for e in FN[g]: e.update(pl1=e["t1"] - 4, do1=e["t1"] + 5 / 60, fill1=e["t1"], f5=True)
         wszystkie = [e for e in baza + hyb + sum(FN.values(), []) if e["t1"] >= od]
@@ -138,6 +138,30 @@ def main():
             return R
         a25 = max(int(idx.get_indexer([pd.Timestamp("2025-02-24")])[0]), od)
         b26 = int(idx.get_indexer([pd.Timestamp("2026-08-18")])[0])
+        if os.environ.get("KWOTY") == "1":                # 19.10 "starajmy sie dzielic sloty na instancje"
+            R = kolejka(0.12); slots, proc = 20, 5.0
+            def dozwol(e, czas, n_otw, R=R, slots=slots):
+                h = int(np.floor(czas)); rk = R.get((h, e["j"]))
+                if rk is None: rk = R.get((h - 1, e["j"]), 0)
+                return rk < slots - n_otw
+            WAR = [("bez podzialu", None, False, None, False),
+                   ("rowno 7/6/7 (+0 hyb)  | 5/5/5/5", {"DEV": 7, "SNP": 6, "FNL": 7}, False, {"DEV": 5, "SNP": 5, "FNL": 5, "HYB": 5}, False),
+                   ("wg TxPD 8/4/8 | 7/3/7/3", {"DEV": 8, "SNP": 4, "FNL": 8}, False, {"DEV": 7, "SNP": 3, "FNL": 7, "HYB": 3}, False),
+                   ("min. 4 na zrodlo, reszta wolna", {"DEV": 4, "SNP": 4, "FNL": 4}, False, {"DEV": 4, "SNP": 4, "FNL": 4, "HYB": 4}, False),
+                   ("TWARDO rowno 7/6/7 | 5/5/5/5", {"DEV": 7, "SNP": 6, "FNL": 7}, True, {"DEV": 5, "SNP": 5, "FNL": 5, "HYB": 5}, True),
+                   ("TWARDO wg TxPD 8/4/8 | 7/3/7/3", {"DEV": 8, "SNP": 4, "FNL": 8}, True, {"DEV": 7, "SNP": 3, "FNL": 7, "HYB": 3}, True)]
+            for nazwa, k1, t1, k2, t2 in WAR:
+                for okres, ss, P, a, b, kw, tw in (("doktryny 2023-26", ["DEV", "SNP", "FNL"], baza + FN[0.12], od, n, k1, t1),
+                                                    ("ZBR+hybryda 2025-26", ["DEV", "SNP", "FNL", "HYB"], baza + FN[0.12] + hyb, a25, b26, k2, t2)):
+                    Pg = gotowe(P)
+                    w = z.graj(Pg, S, idx, ss, 1000, proc, 1, False, a, b, max_poz=slots, hyb_blok=(30, 2), bezp=BZ, dozwol=dozwol,
+                               kwoty=kw, kwoty_twarde=tw)
+                    ok = [z.graj(Pg, S, idx, ss, 1000, proc, 1, False, aa, aa + 1080, max_poz=slots, hyb_blok=(30, 2), bezp=BZ,
+                                 dozwol=dozwol, kwoty=kw, kwoty_twarde=tw)["kon"] - 1000 for aa in range(a, b - 1080 + 1, 1080)]
+                    print(f"  [{zb}] {okres:<20} {nazwa:<34} | WR {w['tr']:5.1%} | TxPD {w['txpd']:4.2f} | PF {w['pf']:4.2f} | na rok "
+                          f"{pln(w['rok']):>8} | spadek {w['dd_ch']:5.1f}% | okna+ {sum(x > 0 for x in ok)}/{len(ok)}, najg. {pln(min(ok))} | "
+                          + ", ".join(f"{k} {pln(v)}" for k, v in w["udz"].items()), flush=True)
+            continue
         for g, Pf in FN.items():
             R = kolejka(g)
             for slots, proc in ((10, 10.0), (14, 7.0), (20, 5.0)):

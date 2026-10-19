@@ -85,7 +85,9 @@ def nogi_fnl(S, kol, idx, ost):
     return out
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False):
+    """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
+    swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
       po_stracie=x   stawka x (np. 0,1) po stracie, do pierwszej wygranej albo polnocy UTC (jak risk.py)
       dzienny=f      zrealizowana strata dnia <= -f -> zero nowych wejsc do polnocy UTC
@@ -157,6 +159,15 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
         if noga == 0:
             if e["j"] in zaj_monety: continue
             if max_poz and len(otw) >= max_poz: continue
+            if kwoty:
+                ile = {}
+                for v_ in otw.values(): ile[v_["sys"]] = ile.get(v_["sys"], 0) + 1
+                wl = ile.get(e["sys"], 0); r_ = kwoty.get(e["sys"], 0)
+                if kwoty_twarde:
+                    if wl >= r_: continue
+                else:
+                    wolne_ogolne = max_poz - sum(max(ile.get(k_, 0), kwoty.get(k_, 0)) for k_ in set(ile) | set(kwoty))
+                    if not (wl < r_ or wolne_ogolne > 0): continue
             if dozwol is not None and not dozwol(e, czas, len(otw)): continue
             if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; continue
             w = e["w1"] * mn
