@@ -18,4 +18,4 @@ jobs:
       - run: set -o pipefail; python zbr_strefa.py | tee wynik_zbr_strefa.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: wynik-zbr-strefa, path: wynik_zbr_wfv_doktryn.txt }
+        with: { name: wynik-zbr-strefa, path: wynik_zbr_strefa.txt }
