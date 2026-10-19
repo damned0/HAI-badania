@@ -1,0 +1,51 @@
+name: hybryda98
+on: { workflow_dispatch: }
+permissions: { contents: write }
+jobs:
+  zbior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "scikit-learn>=1.5" "lightgbm>=4.5" "xgboost>=2.1" "catboost>=1.2" "joblib>=1.4" "scipy>=1.14" python-dotenv
+      - name: dane magazynu (98 monet)
+        run: |
+          gh release download dane-magazyn-98-20261019 --repo damned0/HAI-badania --pattern 'dane98.tar'
+          mkdir -p root && tar -xf dane98.tar -C root && rm dane98.tar && du -sh root/data_warehouse
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: przebudowa zbioru
+        run: set -o pipefail; python zbuduj_zbior98.py 2>&1 | grep -v " INFO " | tee wynik_zbior98.txt
+        env: { HAI_WH: "${{ github.workspace }}/root/data_warehouse", HAI_ROOT: "${{ github.workspace }}/root", HAI_N_PARALLEL: "4" }
+      - name: wydanie ze zbiorem
+        run: |
+          gh release view zbior-hybryda98-19102026 --repo damned0/HAI-badania >/dev/null 2>&1 || \
+            gh release create zbior-hybryda98-19102026 --repo damned0/HAI-badania --title "Zbior hybrydy 98 monet (19.10)" --notes-file wynik_zbior98.txt
+          gh release upload zbior-hybryda98-19102026 hybryda98_1.5_1.5_6_od2023.parquet --repo damned0/HAI-badania --clobber
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: wynik-zbior98, path: wynik_zbior98.txt }
+  kampania:
+    needs: zbior
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "scikit-learn>=1.5" "lightgbm>=4.5" "joblib>=1.4" "scipy>=1.14"
+      - name: zbior 98
+        run: gh release download zbior-hybryda98-19102026 --repo damned0/HAI-badania --pattern 'hybryda98_1.5_1.5_6_od2023.parquet'
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: kampania (cel limitu, przeciecie, ranking)
+        run: set -o pipefail; python wfv_hybryda_limit.py | tee wynik_hybryda_limit.txt
+        env: { ZBIOR: "hybryda98_1.5_1.5_6_od2023.parquet", NJ: "4" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wynik-hybryda-limit
+          path: |
+            wynik_hybryda_limit.txt
+            wyniki_hyb_limit/
