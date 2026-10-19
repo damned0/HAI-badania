@@ -22,7 +22,9 @@ STREFA, MS_H = 0.08, ZS.MS_H
 SZYBKO = os.environ.get("SZYBKO") == "1"
 TU = os.path.dirname(os.path.abspath(__file__))
 REZIM = os.environ.get("REZIM") == "1"
-JEDEN = os.environ.get("KWOTY") == "1" or REZIM
+L1M = os.environ.get("L1M") == "1"
+SZYBKIE = os.environ.get("SZYBKIE") == "1"
+JEDEN = os.environ.get("KWOTY") == "1" or REZIM or L1M or SZYBKIE
 
 
 def wczytaj(zb):
@@ -84,7 +86,7 @@ def main():
             hyb.append(dict(sys="HYB", j=j, t1=f + 0.5, wyj=f + kk + 1.0, r1=(wy / lim - 1) * 100 - 0.0885, ce1=lim, w1=25.0,
                             t2=None, m1=(sl / lim - 1) * 100, pl1=t + 1, do1=t + 2, fill1=f, ost=o_))
         FN = {}
-        for g in ((0.12,) if (SZYBKO or JEDEN) else (0.12, 0.10, 0.08)):
+        for g in (((0.10,) if (L1M or SZYBKIE) else (0.12,)) if (SZYBKO or JEDEN) else (0.12, 0.10, 0.08)):
             FN[g] = W.nogi_fnl(S, kol, idx, 0.0075, g, 144)
             for e in FN[g]: e.update(pl1=e["t1"] - 4, do1=e["t1"] + 5 / 60, fill1=e["t1"], f5=True)
         wszystkie = [e for e in baza + hyb + sum(FN.values(), []) if e["t1"] >= od]
@@ -206,6 +208,81 @@ def main():
                     hw = np.mean([x[2] > 0 for x in th]) if th else float("nan")
                     print(f"      {k:<7} ({udz_h[k]:4.0%} czasu) | HYB {len(th) / dni:5.0f} tx/rok WR {hw:5.1%} {pln(sum(x[2] for x in th) / dni):>7}/rok"
                           f" | doktryny {len(td) / dni:4.0f} tx/rok {pln(dok / dni):>7}/rok (wypchniete przez HYB: {pln((dok - d0) / dni):>6}/rok)", flush=True)
+            continue
+        if L1M or SZYBKIE:                                # 19.10 "puść te, co możesz bez danych, których nie mamy"
+            R = kolejka(0.10 if 0.10 in FN else 0.12); slots, proc = 20, 5.0
+            g_ = 0.10 if 0.10 in FN else 0.12
+            def dz(e, czas, n_otw):
+                h = int(np.floor(czas)); rk = R.get((h, e["j"]))
+                if rk is None: rk = R.get((h - 1, e["j"]), 0)
+                return rk < slots - n_otw
+            def linia(nazwa, P_, ss, a, b):
+                w = z.graj(P_, S, idx, ss, 1000, proc, 1, False, a, b, max_poz=slots, hyb_blok=(30, 2), bezp=BZ, dozwol=dz)
+                ok = [z.graj(P_, S, idx, ss, 1000, proc, 1, False, aa, aa + 1080, max_poz=slots, hyb_blok=(30, 2), bezp=BZ,
+                             dozwol=dz)["kon"] - 1000 for aa in range(a, b - 1080 + 1, 1080)]
+                print(f"  {nazwa:<44} | WR {w['tr']:5.1%} | TxPD {w['txpd']:4.2f} | PF {w['pf']:4.2f} | na rok {pln(w['rok']):>8} | "
+                      f"spadek {w['dd_ch']:5.1f}% | okna+ {sum(x > 0 for x in ok)}/{len(ok)}, najg. {pln(min(ok)) if ok else '-'} | "
+                      + ", ".join(f"{k} {pln(v)}" for k, v in w["udz"].items()), flush=True)
+                return w
+            OKR = (("doktryny 2023-26", ["DEV", "SNP", "FNL"], baza + FN[g_], od, n),
+                   ("ZBR+hybryda 2025-26", ["DEV", "SNP", "FNL", "HYB"], baza + FN[g_] + hyb, a25, b26))
+            if L1M:
+                N1 = pd.read_parquet(os.path.join(TU, "nogi_1m.parquet"))
+                st = N1.groupby(["W", "d", "H"]).agg(n=("r", "size"), sr=("r", "mean"), los=("r_los", "mean"), suma=("r", "sum"))
+                pol = pd.Timestamp("2024-11-15").value // 10 ** 6
+                h1 = N1[N1.ms_wej < pol].groupby(["W", "d", "H"]).r.mean(); h2 = N1[N1.ms_wej >= pol].groupby(["W", "d", "H"]).r.mean()
+                st = st.join(h1.rename("p1")).join(h2.rename("p2"))
+                kand = st[(st.sr > st.los) & (st.p1 > 0) & (st.p2 > 0)].sort_values("suma", ascending=False).head(4)
+                if SZYBKO and not len(kand): kand = st.sort_values("suma", ascending=False).head(2)   # proba dymna
+                print(f"\n  warianty 1m do portfela (srednia > losowej i obie polowy na plus, top 4 wg sumy): {len(kand)}", flush=True)
+                print(kand.round(3).to_string(), flush=True)
+                z.PRI["M1"] = 6
+                for okres, ss, P, a, b in OKR:
+                    print(f"\n  --- {okres}, 20 x 5%, FNL {g_:.0%}", flush=True)
+                    linia("bez 1m (DZIS)", gotowe(P), ss, a, b)
+                    for (W_, d_, H_), _ in kand.iterrows():
+                        g = N1[(N1.W == W_) & (N1.d == d_) & (N1.H == H_)]
+                        M = []
+                        for s_, mw, mx, lim_, r_, m1_ in zip(g.sym, g.ms_wej, g.ms_wyj, g.lim, g.r, g.m1):
+                            j = kol.index(s_) if s_ in kol else None
+                            if j is None: continue
+                            t1 = (mw - t0) / MS_H; wy = (mx - t0) / MS_H
+                            if t1 < od or wy >= n: continue
+                            M.append(dict(sys="M1", j=j, t1=t1, wyj=wy, r1=r_ - fund(j, t1, wy), m1=m1_, w1=50.0, t2=None, ce1=lim_,
+                                          pl1=t1 - W_ / 60, fill1=int(np.floor(t1)), do1=t1))
+                        linia(f"+ 1m {d_:.0%} / {W_} min / {H_} h ({len(M)} nog)", gotowe(P) + M, ss + ["M1"], a, b)
+                        linia(f"  sam 1m {d_:.0%} / {W_} min / {H_} h", M, ["M1"], a, b)
+            if SZYBKIE:                                   # koncept czasu wypelnienia: wieksza stawka dla wypelnien <= 1 h od postawienia
+                def ttf(e):
+                    if e["sys"] in ("DEV", "SNP"): return e["t1"] - (e["t0"] + 1)
+                    if e["sys"] == "FNL": return e["t1"] - e["tz"]
+                    return None
+                for okres, ss, P, a, b in OKR:
+                    Pg = gotowe(P)
+                    szyb = [i for i, e in enumerate(Pg) if (ttf(e) is not None and ttf(e) <= 1.0)]
+                    ile = {s_: sum(Pg[i]["sys"] == s_ for i in szyb) for s_ in ("DEV", "SNP", "FNL")}
+                    print(f"\n  --- {okres}, 20 x 5%, FNL {g_:.0%}: wypelnien <= 1 h od postawienia " + ", ".join(f"{k} {v}" for k, v in ile.items())
+                          + f" z {sum(e['sys'] != 'HYB' for e in Pg)}", flush=True)
+                    linia("stawka rowna (DZIS)", Pg, ss, a, b)
+                    for k_ in (2.0, 3.0):
+                        def pow_(idx_):
+                            Q = [dict(e) for e in Pg]
+                            for i in idx_:
+                                Q[i]["w1"] *= k_
+                                if Q[i].get("t2") is not None: Q[i]["w2"] *= k_
+                            return Q
+                        linia(f"szybkie x{k_:.0f}", pow_(szyb), ss, a, b)
+                        los = []
+                        for proba in range(10):
+                            wyb = []
+                            for s_ in ile:
+                                pula = [i for i, e in enumerate(Pg) if e["sys"] == s_]
+                                wyb += list(np.random.default_rng(proba).choice(pula, size=min(ile[s_], len(pula)), replace=False))
+                            los.append(z.graj(pow_(wyb), S, idx, ss, 1000, proc, 1, False, a, b, max_poz=slots, hyb_blok=(30, 2), bezp=BZ,
+                                              dozwol=dz))
+                        print(f"  {'  LOSOWE x' + format(k_, '.0f') + ' (10 losowan, ta sama liczba)':<44} | na rok sr. "
+                              f"{pln(np.mean([w['rok'] for w in los])):>8}, najl. {pln(max(w['rok'] for w in los))} | spadek sr. "
+                              f"{np.mean([w['dd_ch'] for w in los]):5.1f}%", flush=True)
             continue
         if os.environ.get("KWOTY") == "1":                # 19.10 "starajmy sie dzielic sloty na instancje"
             R = kolejka(0.12); slots, proc = 20, 5.0

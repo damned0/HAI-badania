@@ -74,7 +74,7 @@ def nogi_fnl(S, kol, idx, ost, gleb, H5):
             r_ = (cl[ex] / lim - 1) * 100 - KOSZT; po = lo[tf + 1:ex + 1]; po = po[np.isfinite(po)]
             tfh = ((b0 + tf) * m5.B - t0) / HMS; exh = ((b0 + ex + 1) * m5.B - t0) / HMS
             if np.isfinite(r_) and 0 <= tfh and exh < n:
-                out.append(dict(sys="FNL", j=j, t1=tfh, wyj=exh, r1=r_, w1=50.0, t2=None, ce1=lim,
+                out.append(dict(sys="FNL", j=j, t1=tfh, wyj=exh, r1=r_, w1=50.0, t2=None, ce1=lim, tz=((b0 + t + 1) * m5.B - t0) / HMS,
                                 m1=(min(po.min() if len(po) else lim, lim * (1 - ost)) / lim - 1) * 100))
             t = ex
     return out
