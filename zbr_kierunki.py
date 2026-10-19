@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""ZBR — KIERUNKI NA WR I TxPD (2026-10-19, "jakies kierunki na lepszy WR i TxPD" -> "Koduj GH").
+
+Wszystko w symulatorze "jak na gieldzie" (zbr_dokladnie): strefa 8% na swiecach 1m, kolejka do wolnego miejsca (najblizsze
+limitowi pierwsze), prawdziwy funding, bezpieczniki ZBR, model wypelnien C, stala stawka. Siatka:
+  zestaw monet   98 granych  |  200 Binance (z wycofanymi — bez zludzenia przetrwania)
+  glebokosc FNL  12% (dzis) | 10% | 8%            (trzymanie 12 h, waznosc 4 h)
+  miejsca        10 x 10% (dzis) | 14 x 7% | 20 x 5%   (ta sama ekspozycja 1000 USDT)
+Okresy: doktryny DEV 14% + SNP 2,0 + FNL, 2023-01..2026-10; pelny ZBR z hybryda (limit 1,0/1 h) 2025-02..2026-08.
+Wynik w PLN przy 10 000. Pytanie: co podnosi TxPD bez spadku WR (i bez spadku pieniedzy / wzrostu spadku salda).
+"""
+import os, sys
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np, pandas as pd
+os.environ.setdefault("TYLKO_P5", "1")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zbr_strefa as ZS
+W, z, cd = ZS.W, ZS.z, ZS.cd
+p = cd.p
+STREFA, MS_H = 0.08, ZS.MS_H
+SZYBKO = os.environ.get("SZYBKO") == "1"
+TU = os.path.dirname(os.path.abspath(__file__))
+
+
+def wczytaj(zb):
+    if zb == "98":
+        return cd.wczytaj("98")
+    D = pd.read_parquet(os.path.join(TU, "swiece_200.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
+    S = p.przygotuj(D); kol = sorted(D.sym.unique()); idx = S["idx"]
+    P = lambda k: D.pivot(index="timestamp", columns="sym", values=k).reindex(index=idx, columns=kol).to_numpy()
+    S["h"], S["v"], S["cz"] = P("high"), P("volume"), P("close")
+    return D, S, kol, idx
+
+
+def main():
+    pln = lambda x: f"{x * 10:+,.0f}".replace(",", " ")
+    BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
+    F = pd.read_parquet(os.path.join(TU, "funding.parquet")); F["timestamp"] = pd.to_datetime(F.timestamp)
+    r_ = F.funding_rate.astype(float); F["r"] = np.where(r_.abs() > 0.02, r_ / 100, r_)
+    sy = pd.read_parquet(ZS.SYG)
+    for zb in (("98",) if SZYBKO else ("98", "200")):
+        D, S, kol, idx = wczytaj(zb); n = S["c"].shape[0]; K3 = np.full(n, 3)
+        h_, l_, c_ = S["h"], S["l"], S["c"]
+        Z = cd.zlecenia(S, K3); Zd = cd.zlecenia(S, K3, siatka=True)
+        od = 320 if not SZYBKO else n - 24 * 120
+        t0 = idx[0].value // 10 ** 6
+        hms = lambda hh: t0 + int(round(hh * MS_H))
+        FR = F.pivot_table(index="timestamp", columns="symbol", values="r").reindex(index=idx, columns=kol).ffill().fillna(0.0).to_numpy()
+        FRc = np.vstack([np.zeros((1, len(kol))), np.cumsum(FR / 8.0, axis=0)])
+        def fund(j, a, b):
+            a, b = max(int(np.floor(a)), 0), min(int(np.ceil(b)), n)
+            return (FRc[b, j] - FRc[a, j]) * 100 if b > a else 0.0
+        # --- nogi: doktryny wspolne, FNL per glebokosc, hybryda
+        baza = []
+        for sys_, Zl, tryb, d, H, st in (("DEV", Zd, "proc", 0.14, 48, (25, 50)), ("SNP", Z, "atr", 2.0, 24, (50, 100))):
+            for e in W.nogi_dok(S, Zl, tryb, d, H, 0.01, sys_, 50, 100, st):
+                tw1 = int(np.floor(e["t1"])); e.update(pl1=e["t0"] + 1, do1=e["do"], fill1=tw1)
+                if e["t2"] is not None: e.update(pl2=e["t0"] + 1, do2=e["do"], fill2=int(np.floor(e["t2"])))
+                baza.append(e)
+        hyb = []
+        J = {s: j for j, s in enumerate(kol)}; ti = idx.get_indexer(pd.to_datetime(sy._t))
+        roz = pd.DataFrame(h_ - l_).rolling(14, min_periods=10).mean().to_numpy()
+        for s, t in zip(sy.symbol, ti):
+            j = J.get(s)
+            if j is None or t < 15 or t + 9 >= n: continue
+            e, ro = c_[t, j], roz[t, j]
+            if not (np.isfinite(e) and np.isfinite(ro) and ro > 0): continue
+            lim = e - ro; o_ = max(0.0005, 0.01 * (ro / e) / 0.16)
+            if not (l_[t + 1, j] <= lim * (1 - o_)): continue
+            f = t + 1; tp, sl = lim + 1.5 * ro, lim - 1.5 * ro; wy, kk = None, 0
+            if l_[f, j] <= sl: wy = sl
+            else:
+                for kk in range(1, 7):
+                    if l_[f + kk, j] <= sl: wy = sl; break
+                    if h_[f + kk, j] >= tp: wy = tp; break
+            if wy is None: wy = c_[f + 6, j]; kk = 6
+            if not np.isfinite(wy): continue
+            hyb.append(dict(sys="HYB", j=j, t1=f + 0.5, wyj=f + kk + 1.0, r1=(wy / lim - 1) * 100 - 0.0885, ce1=lim, w1=25.0,
+                            t2=None, m1=(sl / lim - 1) * 100, pl1=t + 1, do1=t + 2, fill1=f, ost=o_))
+        FN = {}
+        for g in ((0.12,) if SZYBKO else (0.12, 0.10, 0.08)):
+            FN[g] = W.nogi_fnl(S, kol, idx, 0.0075, g, 144)
+            for e in FN[g]: e.update(pl1=e["t1"] - 4, do1=e["t1"] + 5 / 60, fill1=e["t1"], f5=True)
+        wszystkie = [e for e in baza + hyb + sum(FN.values(), []) if e["t1"] >= od]
+        print(f"\n=== ZESTAW {zb}: {len(kol)} monet, nog-kandydatow {len(wszystkie)} (DEV/SNP {len(baza)}, HYB {len(hyb)}, "
+              f"FNL " + ", ".join(f"{g:.0%} {len(v)}" for g, v in FN.items()) + ")", flush=True)
+        # --- swiece 1m i los kazdej nogi przy strefie 8%
+        potrzeba = set()
+        for e in wszystkie:
+            for nr in ("1", "2"):
+                if f"fill{nr}" in e:
+                    for hh in (e[f"fill{nr}"] - 24, e[f"fill{nr}"], e[f"do{nr}"]):
+                        potrzeba.add((kol[e["j"]], f"{pd.Timestamp(hms(max(hh, 0)), unit='ms'):%Y-%m-%d}"))
+        print(f"  pobieram {len(potrzeba)} dni swiec 1m...", flush=True)
+        with ThreadPoolExecutor(12) as ex: list(ex.map(ZS.pobierz, sorted(potrzeba)))
+        for e in wszystkie:
+            s = kol[e["j"]]; o_ = e.get("ost", 0.0075 if e.get("f5") else 0.01)
+            e["los1"] = ZS.los_nogi(s, e["ce1"], o_, STREFA, hms(e["pl1"]), hms(e["fill1"]), hms(e["do1"]))
+            e["los2"] = (ZS.los_nogi(s, e["ce2"], o_, STREFA, hms(e["pl2"]), hms(e["fill2"]), hms(e["do2"]))
+                         if e.get("t2") is not None else None)
+            e["r1f"] = e["r1"] - fund(e["j"], e["t1"], e["wyj"])
+            if e.get("t2") is not None: e["r2f"] = e["r2"] - fund(e["j"], e["t2"], e["wyj"])
+        def gotowe(P):
+            out = []
+            for e in P:
+                if e.get("los1") is False or e["t1"] < od: continue
+                e2 = dict(e, r1=e["r1f"])
+                if e.get("t2") is not None:
+                    if e.get("los2") is False: e2["t2"] = None
+                    else: e2["r2"] = e["r2f"]
+                out.append(e2)
+            return out
+        # --- kolejka na gieldzie: najblizszy zywy limit w godzinie (DEV 14%, SNP 2,0, FNL g pod cena z poprzedniej godziny)
+        base_lim = np.zeros((n, len(kol)))
+        for Zl, lf in ((Zd, lambda t, j: c_[t, j] * 0.86), (Z, lambda t, j: c_[t, j] - 2.0 * S["atr"][t, j])):
+            for t, j, typ, anul in Zl:
+                if t < od - 30: continue
+                v = lf(t, j)
+                if np.isfinite(v) and v > 0:
+                    b = min(t + 25, anul, n); base_lim[t + 1:b, j] = np.maximum(base_lim[t + 1:b, j], v)
+        for e in hyb:
+            a = int(e["pl1"]); base_lim[a, e["j"]] = max(base_lim[a, e["j"]], e["ce1"])
+        ref = np.vstack([np.full((1, len(kol)), np.nan), c_[:-1]])
+        def kolejka(g):
+            ml = np.fmax(base_lim, np.nan_to_num(ref * (1 - g), nan=0.0))
+            with np.errstate(invalid="ignore", divide="ignore"):
+                dist = np.where(ml > 0, l_ / ml - 1, np.inf)
+            dist = np.where(np.isfinite(dist), dist, np.inf)
+            R = {}
+            for h in range(od, n):
+                w = np.nonzero(dist[h] <= STREFA)[0]
+                if len(w):
+                    for rk, j in enumerate(w[np.argsort(dist[h, w])]): R[(h, int(j))] = rk
+            return R
+        a25 = max(int(idx.get_indexer([pd.Timestamp("2025-02-24")])[0]), od)
+        b26 = int(idx.get_indexer([pd.Timestamp("2026-08-18")])[0])
+        for g, Pf in FN.items():
+            R = kolejka(g)
+            for slots, proc in ((10, 10.0), (14, 7.0), (20, 5.0)):
+                def dozwol(e, czas, n_otw, R=R, slots=slots):
+                    h = int(np.floor(czas)); rk = R.get((h, e["j"]))
+                    if rk is None: rk = R.get((h - 1, e["j"]), 0)
+                    return rk < slots - n_otw
+                for okres, ss, P, a, b in (("doktryny 2023-26", ["DEV", "SNP", "FNL"], baza + Pf, od, n),
+                                           ("ZBR+hybryda 2025-26", ["DEV", "SNP", "FNL", "HYB"], baza + Pf + hyb, a25, b26)):
+                    Pg = gotowe(P)
+                    w = z.graj(Pg, S, idx, ss, 1000, proc, 1, False, a, b, max_poz=slots, hyb_blok=(30, 2), bezp=BZ, dozwol=dozwol)
+                    ok = [z.graj(Pg, S, idx, ss, 1000, proc, 1, False, aa, aa + 1080, max_poz=slots, hyb_blok=(30, 2), bezp=BZ,
+                                 dozwol=dozwol)["kon"] - 1000 for aa in range(a, b - 1080 + 1, 1080)]
+                    dzis = (zb == "98" and g == 0.12 and slots == 10)
+                    print(f"  [{zb}] {okres:<20} FNL {g:.0%} | {slots:>2} x {proc:>4.1f}% | WR {w['tr']:5.1%} | TxPD {w['txpd']:4.2f} | "
+                          f"PF {w['pf']:4.2f} | na rok {pln(w['rok']):>8} | spadek {w['dd_ch']:5.1f}% | okna+ {sum(x > 0 for x in ok)}/{len(ok)}, "
+                          f"najg. {pln(min(ok)) if ok else '—'}" + ("   <- DZIS" if dzis else ""), flush=True)
+
+
+if __name__ == "__main__":
+    main()
