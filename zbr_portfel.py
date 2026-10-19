@@ -85,7 +85,7 @@ def nogi_fnl(S, kol, idx, ost):
     return out
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None):
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
       po_stracie=x   stawka x (np. 0,1) po stracie, do pierwszej wygranej albo polnocy UTC (jak risk.py)
       dzienny=f      zrealizowana strata dnia <= -f -> zero nowych wejsc do polnocy UTC
@@ -157,6 +157,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
         if noga == 0:
             if e["j"] in zaj_monety: continue
             if max_poz and len(otw) >= max_poz: continue
+            if dozwol is not None and not dozwol(e, czas, len(otw)): continue
             if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; continue
             w = e["w1"] * mn
             if w <= 0 or zaang + w > pulap(saldo) + 1e-9: continue

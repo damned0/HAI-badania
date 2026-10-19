@@ -78,7 +78,8 @@ def los_nogi(s, limit, ost, z_, pl_ms, fill_ms, do_ms):
     return False
 
 
-def main():
+def przygotuj(strefy=STREFY):
+    """nogi-kandydaci z czasem wystawienia/waznosci + los kazdej nogi przy strefach (wspolne z zbr_dokladnie.py)"""
     os.makedirs(KAT, exist_ok=True)
     D, S, kol, idx = cd.wczytaj("98"); n = S["c"].shape[0]; K3 = np.full(n, 3); h_, l_, c_ = S["h"], S["l"], S["c"]
     Z = cd.zlecenia(S, K3); Zd = cd.zlecenia(S, K3, siatka=True)
@@ -132,15 +133,21 @@ def main():
     print(f"  pobieram {len(potrzeba)} dni swiec 1m...", flush=True)
     with ThreadPoolExecutor(12) as ex: list(ex.map(pobierz, sorted(potrzeba)))
     # --- los kazdej nogi przy kazdej strefie
-    LOS = {zz: [] for zz in STREFY}; brak = 0
+    LOS = {zz: [] for zz in strefy}; brak = 0
     for e in P:
         s = kol[e["j"]]; o_ = e.get("ost", ostf if e.get("f5") else ost)
-        for zz in STREFY:
+        for zz in strefy:
             r1 = los_nogi(s, e["ce1"], o_, zz, hms(e["pl1"]), hms(e["fill1"]), hms(e["do1"]))
             r2 = (los_nogi(s, e["ce2"], o_, zz, hms(e["pl2"]), hms(e["fill2"]), hms(e["do2"])) if e.get("t2") is not None else None)
             LOS[zz].append((r1, r2))
-        brak += LOS[STREFY[0]][-1][0] is None
+        brak += LOS[strefy[0]][-1][0] is None
     print(f"  brak danych 1m dla {brak}/{len(P)} nog (liczone jak wypelnione)\n", flush=True)
+    return dict(P=P, LOS=LOS, S=S, kol=kol, idx=idx, n=n, od=od, Z=Z, Zd=Zd, c_=c_, l_=l_, h_=h_)
+
+
+def main():
+    L = przygotuj()
+    P, LOS, S, kol, idx, n, od, Z, Zd, c_, l_ = (L[k] for k in ("P", "LOS", "S", "kol", "idx", "n", "od", "Z", "Zd", "c_", "l_"))
     pln = lambda x: f"{x * 10:+,.0f}".replace(",", " ")
     BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
     print("--- PYTANIE 1: zgubione wypelnienia (wszystkie nogi-kandydaci, przed pulapem)")
