@@ -3,7 +3,8 @@
 
 Wszystko w symulatorze "jak na gieldzie" (zbr_dokladnie): strefa 8% na swiecach 1m, kolejka do wolnego miejsca (najblizsze
 limitowi pierwsze), prawdziwy funding, bezpieczniki ZBR, model wypelnien C, stala stawka. Siatka:
-  zestaw monet   98 granych  |  200 Binance (z wycofanymi — bez zludzenia przetrwania)
+  zestaw monet   98 granych  |  "gate": 161 z 200 Binance, ktore DZIS sa na Gate i co najmniej jednej z Bybit/OKX/Bitget
+                 (lista_gate.txt, 19.10; odpadly m.in. przemianowane MATIC/FTM/RNDR i wycofane — lekkie zludzenie przetrwania)
   glebokosc FNL  12% (dzis) | 10% | 8%            (trzymanie 12 h, waznosc 4 h)
   miejsca        10 x 10% (dzis) | 14 x 7% | 20 x 5%   (ta sama ekspozycja 1000 USDT)
 Okresy: doktryny DEV 14% + SNP 2,0 + FNL, 2023-01..2026-10; pelny ZBR z hybryda (limit 1,0/1 h) 2025-02..2026-08.
@@ -26,6 +27,8 @@ def wczytaj(zb):
     if zb == "98":
         return cd.wczytaj("98")
     D = pd.read_parquet(os.path.join(TU, "swiece_200.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
+    if zb == "gate":                                  # 19.10 "ogranicz do tego, co jest na Gate i innych gieldach"
+        D = D[D.sym.isin(open(os.path.join(TU, "lista_gate.txt")).read().split())]
     S = p.przygotuj(D); kol = sorted(D.sym.unique()); idx = S["idx"]
     P = lambda k: D.pivot(index="timestamp", columns="sym", values=k).reindex(index=idx, columns=kol).to_numpy()
     S["h"], S["v"], S["cz"] = P("high"), P("volume"), P("close")
@@ -38,7 +41,7 @@ def main():
     F = pd.read_parquet(os.path.join(TU, "funding.parquet")); F["timestamp"] = pd.to_datetime(F.timestamp)
     r_ = F.funding_rate.astype(float); F["r"] = np.where(r_.abs() > 0.02, r_ / 100, r_)
     sy = pd.read_parquet(ZS.SYG)
-    for zb in (("98",) if SZYBKO else ("98", "200")):
+    for zb in (("98",) if SZYBKO else ("98", "gate")):
         D, S, kol, idx = wczytaj(zb); n = S["c"].shape[0]; K3 = np.full(n, 3)
         h_, l_, c_ = S["h"], S["l"], S["c"]
         Z = cd.zlecenia(S, K3); Zd = cd.zlecenia(S, K3, siatka=True)
