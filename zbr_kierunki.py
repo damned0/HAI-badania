@@ -234,6 +234,8 @@ def main():
                 st = st.join(h1.rename("p1")).join(h2.rename("p2"))
                 kand = st[(st.sr > st.los) & (st.p1 > 0) & (st.p2 > 0)].sort_values("suma", ascending=False).head(4)
                 if SZYBKO and not len(kand): kand = st.sort_values("suma", ascending=False).head(2)   # proba dymna
+                if os.environ.get("L1M_WAR"):             # 19.10: warianty na WR i TxPD zamiast sumy (np. "5:0.10:12,15:0.08:12")
+                    kand = st.loc[[tuple(f(x) for f, x in zip((int, float, int), w.split(":"))) for w in os.environ["L1M_WAR"].split(",")]]
                 print(f"\n  warianty 1m do portfela (srednia > losowej i obie polowy na plus, top 4 wg sumy): {len(kand)}", flush=True)
                 print(kand.round(3).to_string(), flush=True)
                 z.PRI["M1"] = 6
