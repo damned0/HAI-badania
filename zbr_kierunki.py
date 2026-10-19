@@ -36,6 +36,7 @@ def wczytaj(zb):
 
 
 def main():
+    os.makedirs(ZS.KAT, exist_ok=True)              # katalog swiec 1m (w zbr_strefa tworzy go przygotuj(), tu go nie wolamy)
     pln = lambda x: f"{x * 10:+,.0f}".replace(",", " ")
     BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
     F = pd.read_parquet(os.path.join(TU, "funding.parquet")); F["timestamp"] = pd.to_datetime(F.timestamp)
