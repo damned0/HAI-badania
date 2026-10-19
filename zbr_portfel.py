@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""ZBR — JEDNO SALDO, WSZYSTKIE WEJSCIA POZOSTALYCH INSTANCJI (2026-10-18, "zeby ZBR gral wszystkie pozycje pozostalych
+instancji ... szukamy ustawien salda, wielkosci pozycji i ew. lewara").
+
+98 granych monet, 2023-01..2026-10, model A (dolek 0,05% pod limitem) i C (1% pod limitem; FNL 0,75%).
+Wejscia (bez portfela, kazda instancja wg wlasnych regul; portfel dopiero wspolny):
+  SNP  F+S, prog rangi 0,4, K=3/godz., 2,0 + 3,0 rozstepu, 50 + 100, 24 h
+  DOC  te same zlecenia, 16% + 24% ceny, 50 + 100, 24 h
+  DEV  te same + siatka (ranga >= 0,70, 25 + 50), 16% + 24%, 48 h
+  EPV  prog rangi 0,8, 2,0 + 3,0 rozstepu, 100 + 200, 24 h
+  FNL  12% pod zamknieciem swiecy 5m, wazne 4 h, 50, 12 h
+WSPOLNY PORTFEL: jedna pozycja na monete (pierwsza wypelniona; remis -> kolejnosc DEV, DOC, SNP, EPV, FNL), dokladka
+(noga 2) dolacza do pozycji tej samej instancji. Stawki instancji skalowane wspolnym mnoznikiem: "stawka X%" = noga 1
+zwyklej instancji to X% salda startowego (EPV x2, siatka x0,5 — proporcje zachowane). Pulap zaangazowania = min(saldo, saldo startowe) x DZWIGNIA
+(przy stawce rosnacej: saldo x DZWIGNIA). Dzwignia > 1: margines izolowany na pozycje, LIKWIDACJA gdy dolek po wejsciu <= wejscie x
+(1 - 1/L + 0,5%) -> strata calego marginesu nogi. Wariant "rosnie": mnoznik stawki = saldo (co 50 USDT) / saldo startowe.
+Kolejnosc w godzinie: doktryna w polowie godziny wypelnienia, FNL z dokladnoscia do 5 min (przyblizenie — instancje
+licza minutowo, wiec wyniki pojedynczych instancji wyjda troche inne niz w metryce; to sprawdzian narzedzia).
+Miary: wynik/rok, % rocznie, spadek ZREALIZOWANY i CHWILOWY (wycena otwartych pozycji co godzine po zamknieciu), 10
+najgorszych dni, likwidacje, lata, udzial instancji.
+Uzycie: nice python3 zbr_portfel.py
+"""
+import heapq, os, sys
+import numpy as np, pandas as pd
+os.environ.setdefault("TYLKO_P5", "1")
+sys.path.insert(0, os.path.dirname(__file__))
+import co_dalej_procenty as cd
+import mala_skala_5m as m5
+
+KOSZT = 0.0885
+HMS = 3_600_000
+KOL = ["DEV", "DOC", "SNP", "EPV", "FNL"]
+PRI = {s: i for i, s in enumerate(KOL + ["HYB"])}   # HYB = longi hybrydy LAB/LIV (zbr_hybryda.py)
+
+
+def nogi_doktryny(S, Z, tryb, d, H, ost, sys_, st1, st2, st_dod):
+    """lista pozycji-kandydatow: dict(sys, j, t1, t2 (czas nogi 2 albo None), wyj, r1, r2, m1, m2 (min dolek po nodze, % od wejscia), w1, w2)"""
+    c, l, atr = S["c"], S["l"], S["atr"]; n = c.shape[0]; out = []
+    for t, j, typ, anul in Z:
+        if t >= n - 24 - H - 2 or not np.isfinite(c[t, j]): continue
+        if tryb == "atr":
+            if not (np.isfinite(atr[t, j]) and atr[t, j] > 0): continue
+            l1, l2 = c[t, j] - 2.0 * atr[t, j], c[t, j] - 3.0 * atr[t, j]
+        else:
+            l1, l2 = c[t, j] * (1 - d), c[t, j] * (1 - 1.5 * d)
+        if not l1 > 0: continue
+        kon = min(24, anul - 1 - t)
+        tw1 = next((t + k for k in range(1, kon + 1) if l[t + k, j] <= l1 * (1 - ost)), 0)
+        if not tw1: continue
+        tw2 = next((t + k for k in range(tw1 - t, kon + 1) if l2 > 0 and l[t + k, j] <= l2 * (1 - ost)), 0)
+        ex = tw1 + H
+        r1 = (c[ex, j] / l1 - 1) * 100 - KOSZT
+        if not np.isfinite(r1): continue
+        lo = l[tw1 + 1:ex + 1, j]; lo = lo[np.isfinite(lo)]
+        m1 = (min(lo.min() if len(lo) else l1, l1 * (1 - ost)) / l1 - 1) * 100
+        w1, w2 = (st_dod if typ == 0 else (st1, st2))
+        e = dict(sys=sys_, j=j, t1=tw1 + 0.5, wyj=ex + 1.0, r1=r1, m1=m1, w1=w1, t2=None, ce1=l1)
+        if tw2 and tw2 < ex:
+            lo2 = l[tw2 + 1:ex + 1, j]; lo2 = lo2[np.isfinite(lo2)]
+            e.update(t2=tw2 + 0.5 + (0.01 if tw2 == tw1 else 0), r2=(c[ex, j] / l2 - 1) * 100 - KOSZT, w2=w2, ce2=l2,
+                     m2=(min(lo2.min() if len(lo2) else l2, l2 * (1 - ost)) / l2 - 1) * 100)
+        out.append(e)
+    return out
+
+
+def nogi_fnl(S, kol, idx, ost):
+    t0 = idx[0].value // 10 ** 6; out = []; n = S["c"].shape[0]
+    for j, s in enumerate(kol):
+        if not os.path.exists(f"{m5.SP}/m5/{s}.parquet"): continue
+        r = m5.wczytaj(s)
+        if r is None: continue
+        b0, lo, cl = r; N = len(cl); t = 0
+        while t < N - 48 - 1:
+            c0 = cl[t]
+            if not np.isfinite(c0): t += 1; continue
+            lim = c0 * 0.88; okno = lo[t + 1:t + 49] <= lim * (1 - ost); k = int(np.argmax(okno))
+            if not okno[k]: t += 48; continue
+            tf = t + 1 + k; ex = min(tf + 144, N - 1)
+            r_ = (cl[ex] / lim - 1) * 100 - KOSZT; po = lo[tf + 1:ex + 1]; po = po[np.isfinite(po)]
+            tfh = ((b0 + tf) * m5.B - t0) / HMS; exh = ((b0 + ex + 1) * m5.B - t0) / HMS
+            if np.isfinite(r_) and 0 <= tfh and exh < n:
+                out.append(dict(sys="FNL", j=j, t1=tfh, wyj=exh, r1=r_, w1=50.0, t2=None, ce1=lim,
+                                m1=(min(po.min() if len(po) else lim, lim * (1 - ost)) / lim - 1) * 100))
+            t = ex
+    return out
+
+
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None):
+    """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
+      po_stracie=x   stawka x (np. 0,1) po stracie, do pierwszej wygranej albo polnocy UTC (jak risk.py)
+      dzienny=f      zrealizowana strata dnia <= -f -> zero nowych wejsc do polnocy UTC
+      seria=n, seria_h=h  n strat pod rzad -> pauza h godzin (h=None: do polnocy UTC, jak risk.py)
+      dd=[(p, m), ...]    spadek salda zrealizowanego od szczytu >= p -> stawka x m (najglebszy prog wygrywa)
+      tydz=f, tydz_h=h    strata z ostatnich 7 dni <= -f -> pauza h godzin"""
+    """max_poz = limit pozycji naraz (ZBR live 10); hyb_blok = (prog USDT na 1000 salda startowego, x odrobienia) —
+    blokada wejsc HYB po stracie od szczytu, zdjeta gdy doktryny od blokady zarobia x razy tyle (19.10, jak w ZBR);
+    skala = jaka czesc przyrostu salda przechodzi na stawke przy rosnie=True (1 = cala, 0,5 = polowa)."""
+    """wspolny portfel; proc = stawka nogi 1 zwyklej instancji w % salda startowego; od/do_ = okno w godzinach (wejscia w oknie)"""
+    do_ = do_ or S["c"].shape[0]
+    mn0 = proc / 100 * saldo0 / 50.0
+    ev = []
+    for i, e in enumerate(P):
+        if e["sys"] not in systemy or not od <= e["t1"] < do_: continue
+        pr = PRI[e["sys"]]
+        ev.append((e["t1"], pr, 0, i))
+        if e["t2"] is not None: ev.append((e["t2"], pr, 1, i))
+    ev.sort()
+    # PULAP: stala stawka -> jak w instancjach, pulap = saldo STARTOWE x L (nizej, gdy saldo spadnie);
+    # rosnaca -> pulap = biezace saldo x L (rosnie razem ze stawka). Wersja 1 miala pulap rosnacy zawsze = zawyzone o 60-90%.
+    pulap = (lambda s_: max(s_, 0) * L) if rosnie else (lambda s_: min(s_, saldo0) * L)
+    otw = {}; zaj_monety = {}; real = 0.0; zaang = 0.0; zamk = []; poz = []; wyj = []; likw = 0
+    hb = dict(hyb=0.0, szczyt=0.0, dok=0.0, blok=None, blokad=0, odrzut=0)
+    bz = dict(dzien=-1, dpnl=0.0, seria=0, pauza_do=-1.0, szczyt=saldo0, ost7=[], odrzut=0, pauz=0)
+    for czas, pr, noga, i in ev:
+        while wyj and wyj[0][0] <= czas:
+            _, k = heapq.heappop(wyj); v = otw.pop(k); real += v["pnl"]; zaang -= v["w"]; zaj_monety.pop(v["j"], None)
+            zamk.append((v["wyj"], v["pnl"], v["sys"])); poz.append(v)
+            if bezp:
+                d_ = int(v["wyj"] // 24)
+                if d_ != bz["dzien"]: bz["dzien"] = d_; bz["dpnl"] = 0.0; bz["seria"] = 0 if bezp.get("seria_h") is None else bz["seria"]
+                bz["dpnl"] += v["pnl"]; bz["seria"] = bz["seria"] + 1 if v["pnl"] < 0 else 0
+                bz["szczyt"] = max(bz["szczyt"], saldo0 + real)
+                bz["ost7"].append((v["wyj"], v["pnl"])); bz["ost7"] = [x for x in bz["ost7"] if x[0] > v["wyj"] - 168]
+                if bezp.get("dzienny") and bz["dpnl"] <= -bezp["dzienny"] * saldo0:
+                    bz["pauza_do"] = max(bz["pauza_do"], (d_ + 1) * 24.0)
+                if bezp.get("seria") and bz["seria"] >= bezp["seria"]:
+                    h_ = bezp.get("seria_h"); nowa = (d_ + 1) * 24.0 if h_ is None else v["wyj"] + h_
+                    if nowa > bz["pauza_do"]: bz["pauza_do"] = nowa; bz["pauz"] += 1
+                    if h_ is not None: bz["seria"] = 0
+                if bezp.get("tydz") and sum(x[1] for x in bz["ost7"]) <= -bezp["tydz"] * saldo0:
+                    nowa = v["wyj"] + bezp.get("tydz_h", 24)
+                    if nowa > bz["pauza_do"]: bz["pauza_do"] = nowa; bz["pauz"] += 1
+            if hyb_blok:
+                if v["sys"] == "HYB":
+                    hb["hyb"] += v["pnl"]; hb["szczyt"] = max(hb["szczyt"], hb["hyb"])
+                    st_ = hb["szczyt"] - hb["hyb"]
+                    if hb["blok"] is None and st_ >= hyb_blok[0] * saldo0 / 1000:
+                        hb["blok"] = (hb["dok"], hyb_blok[1] * st_); hb["blokad"] += 1
+                else:
+                    hb["dok"] += v["pnl"]
+                    if hb["blok"] and hb["dok"] - hb["blok"][0] >= hb["blok"][1]:
+                        hb["blok"] = None; hb["szczyt"] = hb["hyb"]
+        e = P[i]
+        saldo = saldo0 + real
+        mn = mn0 * ((1 + skala * (np.floor(max(saldo, 0) / 50) * 50 / saldo0 - 1)) if rosnie else 1.0)
+        prog_lik = -(100.0 / L - 0.5)
+        if bezp:
+            if int(czas // 24) != bz["dzien"] and bezp.get("seria_h") is None:
+                bz["seria"] = 0                     # reset dobowy licznika (risk.py), takze bez zamkniec tego dnia
+            if noga == 0 and czas < bz["pauza_do"]:
+                bz["odrzut"] += 1; continue
+            if bezp.get("po_stracie") and bz["seria"] > 0 and int(czas // 24) == bz["dzien"]:
+                mn *= bezp["po_stracie"]
+            spad = 1 - (saldo0 + real) / bz["szczyt"]
+            for p_, m_ in sorted(bezp.get("dd", []), reverse=True):
+                if spad >= p_: mn *= m_; break
+        if noga == 0:
+            if e["j"] in zaj_monety: continue
+            if max_poz and len(otw) >= max_poz: continue
+            if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; continue
+            w = e["w1"] * mn
+            if w <= 0 or zaang + w > pulap(saldo) + 1e-9: continue
+            lik = L > 1 and e["m1"] <= prog_lik
+            pnl = (-w / L - w * KOSZT / 100) if lik else e["r1"] / 100 * w
+            likw += lik
+            otw[i] = dict(j=e["j"], sys=e["sys"], w=w, pnl=pnl, wyj=e["wyj"], t1=e["t1"], nogi=[(e["t1"], e["ce1"], w, lik)])
+            zaj_monety[e["j"]] = i; zaang += w; heapq.heappush(wyj, (e["wyj"], i))
+        else:
+            v = otw.get(i)
+            if v is None: continue
+            w = e["w2"] * mn
+            if zaang + w > pulap(saldo) + 1e-9: continue
+            lik = L > 1 and e["m2"] <= prog_lik
+            v["pnl"] += (-w / L - w * KOSZT / 100) if lik else e["r2"] / 100 * w
+            likw += lik; v["w"] += w; zaang += w; v["nogi"].append((e["t2"], e["ce2"], w, lik))
+    while wyj:
+        _, k = heapq.heappop(wyj); v = otw.pop(k); real += v["pnl"]; zamk.append((v["wyj"], v["pnl"], v["sys"])); poz.append(v)
+    zamk.sort()
+    a = np.array([z[1] for z in zamk]); tz = np.array([z[0] for z in zamk]); sy = np.array([z[2] for z in zamk])
+    if not len(a):                                   # okno bez zadnej transakcji (WFV, 19.10)
+        return dict(rok=0.0, cagr=0.0, kon=float(saldo0), txpd=0.0, tr=0.0, pf=0.0, dd_r=0.0, dd_ch=0.0, g10=0.0, likw=0,
+                    lata=pd.Series(dtype=float), udz={s: 0.0 for s in systemy}, hb=hb, bz=bz)
+    n = S["c"].shape[0]; c = S["c"]
+    # krzywa godzinowa: zrealizowane + wycena otwartych po zamknieciu godziny
+    rz = np.zeros(n + 2); np.add.at(rz, np.minimum(np.ceil(tz).astype(int), n + 1), a); rz = np.cumsum(rz)[:n]
+    nz = np.zeros(n)
+    for v in poz:
+        h0, h1 = int(np.ceil(v["t1"])), int(np.floor(v["wyj"])) - 1
+        if h1 < h0: continue
+        cc = c[h0:h1 + 1, v["j"]]
+        for (tn, ce, w, lik) in v["nogi"]:
+            if lik: continue
+            hh = max(h0, int(np.ceil(tn)))
+            if hh > h1: continue
+            nz[hh:h1 + 1] += np.nan_to_num(w * (c[hh:h1 + 1, v["j"]] / ce - 1))
+    kap_h = saldo0 + rz + nz
+    kap_h = kap_h[od:do_]
+    dd_ch = ((kap_h / np.maximum.accumulate(kap_h)) - 1).min() * 100
+    kap_r = saldo0 + np.cumsum(a); szc = np.maximum.accumulate(np.concatenate([[saldo0], kap_r]))[1:]
+    dni = (idx[do_ - 1] - idx[od]).days
+    dz = pd.Series(a, index=idx[np.minimum(tz.astype(int), n - 1)].normalize()).groupby(level=0).sum()
+    lata = pd.Series(a, index=idx[np.minimum(tz.astype(int), n - 1)].year).groupby(level=0).sum()
+    udz = {s: a[sy == s].sum() for s in systemy}
+    kon = saldo0 + a.sum()
+    return dict(rok=a.sum() / dni * 365.25, cagr=((kon / saldo0) ** (365.25 / dni) - 1) * 100 if kon > 0 else -100,
+                kon=kon, txpd=len(a) / dni, tr=(a > 0).mean(), pf=a[a > 0].sum() / max(1e-9, -a[a < 0].sum()),
+                dd_r=((kap_r - szc) / szc).min() * 100, dd_ch=dd_ch, g10=dz.sort_values().iloc[:10].sum(), likw=likw,
+                lata=lata, udz=udz, hb=hb, bz=bz)
+
+
+def opis(w, saldo0):
+    return (f"na rok {w['rok']:+7.0f} ({w['cagr']:+5.0f}%/rok, koniec {w['kon']:8.0f}), wejsc/d {w['txpd']:4.2f}, traf. {w['tr']:5.1%}, "
+            f"PF {w['pf']:4.2f}, spadek zreal. {w['dd_r']:5.1f}% / chwilowy {w['dd_ch']:5.1f}%, 10 najg. dni {w['g10']:+6.0f}, "
+            f"likw. {w['likw']}, lata {' / '.join(f'{v:+.0f}' for v in w['lata'].values)}")
+
+
+def main():
+    D, S, kol, idx = cd.wczytaj("98"); n = S["c"].shape[0]; K3 = np.full(n, 3)
+    print(f"=== ZBR: 98 monet, {idx[320]:%Y-%m-%d}..{idx[-1]:%Y-%m-%d}\n", flush=True)
+    Z = cd.zlecenia(S, K3); Ze = cd.zlecenia(S, K3, prog=0.8); Zd = cd.zlecenia(S, K3, siatka=True)
+    for mn, ost, ostf in (("A", 0.0005, 0.0005), ("C", 0.01, 0.0075)):
+        P = (nogi_doktryny(S, Zd, "proc", 0.16, 48, ost, "DEV", 50, 100, (25, 50)) +
+             nogi_doktryny(S, Z, "proc", 0.16, 24, ost, "DOC", 50, 100, (50, 100)) +
+             nogi_doktryny(S, Z, "atr", None, 24, ost, "SNP", 50, 100, (50, 100)) +
+             nogi_doktryny(S, Ze, "atr", None, 24, ost, "EPV", 100, 200, (100, 200)) +
+             nogi_fnl(S, kol, idx, ostf))
+        print(f"################ MODEL {mn}: kandydatow " + ", ".join(f"{s} {sum(e['sys'] == s for e in P)}" for s in KOL), flush=True)
+        print("--- SPRAWDZIAN: kazda instancja sama, saldo 1000, stawka 5% (jak dzis), bez dzwigni "
+              "(metryka: SNP +324 / DOC +499 / DEV +875 / EPV +417 / FNL +745; tu bez kolejnosci minutowej)")
+        for s in KOL:
+            print(f"  {s:<5} {opis(graj(P, S, idx, [s], 1000, 5.0, 1, False), 1000)}", flush=True)
+        print("--- ZESTAWY, saldo 1000, stawka 5%, bez dzwigni")
+        ZEST = {"wszystkie 5": KOL, "bez DOC (DOC ~ DEV)": ["DEV", "SNP", "EPV", "FNL"], "DEV + FNL": ["DEV", "FNL"],
+                "DEV + FNL + EPV": ["DEV", "FNL", "EPV"]}
+        for nz, ss in ZEST.items():
+            w = graj(P, S, idx, ss, 1000, 5.0, 1, False)
+            print(f"  {nz:<22} {opis(w, 1000)} | udzial " + ", ".join(f"{k} {v:+.0f}" for k, v in w["udz"].items()), flush=True)
+        print("--- SIATKA USTAWIEN dla 'wszystkie 5' (saldo 1000; saldo 500 = polowa USDT, te same %)")
+        for rosnie in (False, True):
+            for proc in (2.5, 5.0, 7.5, 10.0):
+                for L in (1, 2, 3):
+                    w = graj(P, S, idx, KOL, 1000, proc, L, rosnie)
+                    print(f"  {'rosnie' if rosnie else 'stala '} stawka {proc:4.1f}% dzwignia x{L}: {opis(w, 1000)}", flush=True)
+        print()
+
+
+if __name__ == "__main__":
+    main()
