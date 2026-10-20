@@ -39,6 +39,7 @@ def swiat():
     if SZYBKO: D = D[D.timestamp >= "2025-06-01"]
     D["grana"] = True
     S = p.przygotuj(D); kol = sorted(D.sym.unique()); idx = S["idx"]; n = S["c"].shape[0]
+    S["kol"] = kol
     P_ = lambda k: D.pivot_table(index="timestamp", columns="sym", values=k).reindex(index=idx, columns=kol).to_numpy()
     S["h"], S["v"], S["cz"] = P_("high"), P_("volume"), P_("close")
     J = {s: j for j, s in enumerate(kol)}; t0 = idx[0].value // 10 ** 6
