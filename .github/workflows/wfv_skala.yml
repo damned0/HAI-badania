@@ -19,7 +19,7 @@ jobs:
           mkdir -p tary && cd tary && gh release download $TAG --pattern "${K}_*.tar" --clobber
           for t in ${K}_*.tar; do tar -xf $t -C $SP && rm $t; done
           mv $SP/$K/* $SP/m5/ && ls $SP/m5 | wc -l
-      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} POSREDNIE=2 python -W ignore wfv_skala.py | tee wynik_wfv_skala_${{ matrix.gielda }}.txt
+      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} POSREDNIE=3 python -W ignore wfv_skala.py | tee wynik_wfv_skala_${{ matrix.gielda }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "wynik-wfv-skala-${{ matrix.gielda }}", path: "wynik_wfv_skala_*.txt" }

@@ -35,6 +35,18 @@ def main():
                ("1000, jednostki, 20% salda tylko na dokladki", dict(saldo0=1000, proc=5.0, max_poz=None, pulap_saldo=True, rez=0.2)),
                ("dzis + pulap 1200 (dokladki sie mieszcza)", dict(saldo0=1000, proc=5.0, max_poz=20, L=1.2)),
                ("dzis, 16 miejsc + 200 na dokladki", dict(saldo0=1000, proc=5.0, max_poz=20, rez=0.2))]
+    if os.environ.get("POSREDNIE") == "3":          # 20.10 "dostroic wielkosci i dokladki plus ilosc slotow" (start 200-500 -> proporcje)
+        print("  jednostka % startu | dokladka | max poz. | rocznie | WR | TxPD | PF | spadek | najg. okno 45 d (% startu) | okna+ | polowy (% startu)", flush=True)
+        for u in (2.5, 5.0, 7.5, 10.0):
+            for dm in (0.0, 1.0, 2.0):
+                Pd = [dict(e, w2=e["w2"] * dm / 2.0) if e.get("t2") is not None and dm > 0 else (dict(e, t2=None) if e.get("t2") is not None else e) for e in P]
+                for mp in (15, 20, 30, 40, None):
+                    w = z.graj(Pd, S, idx, SS, 1000, u, 1, False, od, None, max_poz=mp, bezp=WD.BZ, pulap_saldo=True)
+                    tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
+                    o = [tx[(tx.pl >= x) & (tx.pl < y)].pnl.sum() for x, y in okna]
+                    print(f"  {u:5.1f}% | {dm:.0f}x | {str(mp):>4} | {w['cagr']:+5.0f}% | {w['tr']:5.1%} | {w['txpd']:4.2f} | {w['pf']:4.2f} | {w['dd_ch']:6.1f}% | "
+                          f"{min(o) / 10:+6.1f}% | {sum(x > 0 for x in o)}/{len(o)} | {tx[tx.pl < pol].pnl.sum() / 10:+6.0f}% / {tx[tx.pl >= pol].pnl.sum() / 10:+6.0f}%", flush=True)
+        return
     if os.environ.get("POSREDNIE") == "2":          # 20.10 "25 slotow i saldo 500"
         WAR = [WAR[0], ("500, 10 miejsc x 50, pulap 500 (bez jednostek)", dict(saldo0=500, proc=10.0, max_poz=10)),
                ("500, jednostki, bez limitu pozycji", dict(saldo0=500, proc=10.0, max_poz=None, pulap_saldo=True))]
