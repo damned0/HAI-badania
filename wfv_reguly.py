@@ -53,6 +53,10 @@ def reguly(D):
         wiek = pd.Series({s: (pd.Period(m, "M") - pd.Period(pierwszy.get(s, m), "M")).n for s in ob.index})
         med6 = MED6.loc[m_prev].reindex(ob.index); skok = (ob <= 2 * MED5p.loc[m_prev].reindex(ob.index)).fillna(False)
         pompa = (ZM3.loc[m_prev].reindex(ob.index) <= 1.0).fillna(True)
+        if os.environ.get("PROGI") == "3":           # 20.10 "zostac przy 98 z nizszym prio na mniej stabilne": top 150 + kto mlody
+            out.setdefault("top 150 (wszystkie)", {})[m] = set(ob.nlargest(150).index)
+            out.setdefault("_mlode", {})[m] = set(ob.nlargest(150).index) & set(wiek[wiek < 24].index)
+            continue
         if os.environ.get("PROGI") == "2":           # 20.10 "jak wtedy TxPD i WR PF wyglada": tylko wybrany wariant + bez zasady
             for wk in (0, 24):
                 out.setdefault(f"wiek >= {wk:2d} m., top 150", {})[m] = set(ob[wiek >= wk].nlargest(150).index)
@@ -106,7 +110,15 @@ def main():
     dni = (idx[-1] - idx[od]).days
     print("  zasada                          | monet naraz | wejscie srednio DEV / SNP / FNL / M1 | ZBR dzis: na rok, WR, spadek, 12x45 okna+ suma | "
           "ZBR+M1: na rok, WR, TxPD, spadek, 12x45 okna+ suma, polowy | sam SNP na rok", flush=True)
+    MLODE = R.pop("_mlode", None)
     WAR = [("lista 98 z dzis (odniesienie)", None)] + list(R.items())
+    if MLODE is not None:
+        # warianty: mlode (< 24 mies.) z mniejsza stawka / tylko przy wolnych miejscach / wcale
+        base = R["top 150 (wszystkie)"]
+        WAR = [("lista 98 z dzis (odniesienie)", None), ("top 150, mlode normalnie", base)]
+        for nz in ("mlode stawka x0,5", "mlode stawka x0,25", "mlode tylko gdy >= 10 wolnych miejsc", "mlode tylko gdy >= 15 wolnych miejsc"):
+            WAR.append((nz, base))
+        WAR.append(("mlode WYLACZONE (wiek >= 24)", {m: base[m] - MLODE.get(m, set()) for m in base}))
     for nazwa, MIES in WAR:
         if MIES is None: M = np.zeros((n, len(kol)), bool); M[:, [J[s] for s in l98 if s in J]] = True
         else:
@@ -126,9 +138,21 @@ def main():
             else: e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
             if e.get("t2") is not None: e["r2"] -= fund(e["j"], e["t2"], e["wyj"])
         P = [e for e in P if e["t1"] >= od]
+        dozw = None
+        if MLODE is not None and nazwa.startswith("mlode") and "WYLACZ" not in nazwa:
+            ml = lambda e: kol[e["j"]] in MLODE.get(mies_h[min(int(e["t1"]), n - 1)], ())
+            if "stawka" in nazwa:
+                x = 0.5 if "0,5" in nazwa else 0.25
+                for e in P:
+                    if ml(e):
+                        e["w1"] *= x
+                        if e.get("w2") is not None: e["w2"] *= x
+            else:
+                wolne = 10 if ">= 10" in nazwa else 15
+                dozw = lambda e, czas, n_otw: (not ml(e)) or (20 - n_otw >= wolne)
         sr = {s: np.mean([e["r1"] for e in P if e["sys"] == s]) if any(e["sys"] == s for e in P) else np.nan for s in ("DEV", "SNP", "FNL", "M1")}
         def gr(ss):
-            w = z.graj(P, S, idx, ss, 1000, 5.0, 1, False, od, None, max_poz=20, bezp=BZ)
+            w = z.graj(P, S, idx, ss, 1000, 5.0, 1, False, od, None, max_poz=20, bezp=BZ, dozwol=dozw)
             tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
             ok_ = [tx[(tx.pl >= a) & (tx.pl < b)].pnl.sum() for a, b in okna][-12:]
             w["o12"] = (sum(x > 0 for x in ok_), sum(ok_)); w["pol"] = (tx[tx.pl < pol].pnl.sum(), tx[tx.pl >= pol].pnl.sum())
