@@ -35,6 +35,12 @@ def main():
                ("1000, jednostki, 20% salda tylko na dokladki", dict(saldo0=1000, proc=5.0, max_poz=None, pulap_saldo=True, rez=0.2)),
                ("dzis + pulap 1200 (dokladki sie mieszcza)", dict(saldo0=1000, proc=5.0, max_poz=20, L=1.2)),
                ("dzis, 16 miejsc + 200 na dokladki", dict(saldo0=1000, proc=5.0, max_poz=20, rez=0.2))]
+    if os.environ.get("POSREDNIE") == "2":          # 20.10 "25 slotow i saldo 500"
+        WAR = [WAR[0], ("500, 10 miejsc x 50, pulap 500 (bez jednostek)", dict(saldo0=500, proc=10.0, max_poz=10)),
+               ("500, jednostki, bez limitu pozycji", dict(saldo0=500, proc=10.0, max_poz=None, pulap_saldo=True))]
+        for mp in (15, 20, 25, 30):
+            WAR.append((f"500, jednostki, max {mp} pozycji", dict(saldo0=500, proc=10.0, max_poz=mp, pulap_saldo=True)))
+        WAR.append(("1000, jednostki, max 25 pozycji", dict(saldo0=1000, proc=5.0, max_poz=25, pulap_saldo=True)))
     for nz, a in WAR:
         s0 = a["saldo0"]
         w = z.graj(P, S, idx, SS, s0, a["proc"], a.get("L", 1), a.get("rosnie", False), od, None, max_poz=a["max_poz"], bezp=WD.BZ,
