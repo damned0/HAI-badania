@@ -8,7 +8,7 @@ Prognoza ponizej progu -> zamknij teraz.
 Stan pozycji (tylko z przeszlosci danej godziny): godziny od wejscia, zrodlo, wynik teraz, szczyt i dolek od wejscia,
 zmiana 1 h / 4 h, RSI 14, odleglosc od sredniej 20 h, rozstep 14 h, rynek 6 h / 24 h, ruch monety 24 h przed wejsciem, funding.
 Uczenie WFV: okna 45 dni, model uczony na pozycjach, ktorych 48 h skonczylo sie >= 7 dni przed oknem (min. 4 okna historii).
-Kontrola: losowe zamykanie z ta sama czestoscia w kazdym punkcie kontrolnym (5 losowan). Porownanie z BAZA i "wszystko 48 h".
+Kontrola: losowe zamykanie z ta sama czestoscia w kazdym punkcie kontrolnym (5 losowan). Porownanie z BAZA i "wszystko 48 h".\nCz. 3 (20.10): odwrotnie — zegar jak dzis, model tylko przedluza pozycje z dobra prognoza (raz do 48 h albo kaskadowo).
 """
 import os, sys, time
 import numpy as np, pandas as pd
@@ -175,6 +175,57 @@ def main():
             print(linia(f"[{u[:9]}] model prog {prog:+.0f}%", w,
                         f" | LOSOWO sr. {pln(np.mean([x['rok'] for x in wl]))}, model lepszy w {sum(w['rok'] > x['rok'] for x in wl)}/{len(wl)}"
                         f" | vs BAZA okna lepsze {sum(a > b for a, b in zip(w['okna'], Wst[u]['BAZA (dzis)']['okna']))}/{len(w['okna'])}"), flush=True)
+
+    # --- 3. ODWROTNIE (20.10, "Tak puść pomiar"): zegar jak dzis, model tylko PRZEDLUZA pozycje z dobra prognoza
+    #     A "raz": w chwili czasu bazowego prognoza > prog -> trzymaj do 48 h, inaczej zamknij jak dzis
+    #     B "kaskada": w czasie bazowym i potem w kazdym punkcie kontrolnym: prognoza > prog -> trzymaj do nastepnego punktu
+    #     DEV ma baze 48 h — nie ma czego przedluzac (zostaje jak dzis). Kontrola: losowe przedluzanie z ta sama czestoscia.
+    print("\n--- 3. ODWROTNIE: zegar jak dzis, model PRZEDLUZA tylko pozycje z dobra prognoza (SNP od 24 h, FNL/M1 od 12 h)", flush=True)
+    def przedluz(prog, kaskada):
+        def f(e):
+            bh = BAZA_H[e["sys"]]
+            if bh >= MAXH: return e["E0"]
+            pr = P_.get(e["_i"], {})
+            if not kaskada:
+                p = pr.get(bh)
+                return e["fh"] + MAXH if p is not None and p > prog else e["E0"]
+            for k in [x for x in PK if x >= bh]:
+                p = pr.get(k)
+                if p is None or p <= prog: return e["fh"] + k
+            return e["fh"] + MAXH
+        return f
+    for kaskada in (False, True):
+        for prog in (1.0, 2.0, 3.0, 4.0):
+            f = przedluz(prog, kaskada)
+            N_ = zbuduj(f, POZ_T)
+            kand = [e for e in POZ_T if BAZA_H[e["sys"]] < MAXH]
+            dl_ = np.array([f(e) - e["E0"] for e in kand])
+            udz = (dl_ > 0).mean() if len(dl_) else 0.0
+            if kaskada:
+                # losowo: w kazdym punkcie od bazy przedluz z ta sama warunkowa czestoscia co model
+                otw = {}; dal = {}
+                for e in kand:
+                    E = f(e)
+                    for k in [x for x in PK if x >= BAZA_H[e["sys"]]]:
+                        otw[k] = otw.get(k, 0) + 1
+                        if e["fh"] + k < E: dal[k] = dal.get(k, 0) + 1
+                        else: break
+                hz = {k: dal.get(k, 0) / max(otw[k], 1) for k in otw}
+                def los(e):
+                    if BAZA_H[e["sys"]] >= MAXH: return e["E0"]
+                    for k in [x for x in PK if x >= BAZA_H[e["sys"]]]:
+                        if rng.random() >= hz.get(k, 0): return e["fh"] + k
+                    return e["fh"] + MAXH
+            else:
+                los = lambda e: (e["fh"] + MAXH if BAZA_H[e["sys"]] < MAXH and rng.random() < udz else e["E0"])
+            Ls = [zbuduj(los, POZ_T) for _ in range(3 if SZYBKO else 5)]
+            nz = f"{'kaskada' if kaskada else 'raz do 48 h'}, prognoza > {prog:+.0f}%"
+            print(f"  {nz}: przedluzonych {udz:.0%} pozycji SNP/FNL/M1, sr. o {dl_[dl_ > 0].mean() if (dl_ > 0).any() else 0:.0f} h | wejscia {nog(N_)} | losowo {nog(Ls[0])}", flush=True)
+            for u, ss in UNI.items():
+                w = portfel(N_, ss); wl = [portfel(L_, ss) for L_ in Ls]
+                print(linia(f"[{u[:9]}] {nz}", w,
+                            f" | LOSOWO sr. {pln(np.mean([x['rok'] for x in wl]))} (najg. okno sr. {pln(np.mean([min(x['okna']) for x in wl]))}), model lepszy w {sum(w['rok'] > x['rok'] for x in wl)}/{len(wl)}"
+                            f" | vs BAZA okna lepsze {sum(a > b for a, b in zip(w['okna'], Wst[u]['BAZA (dzis)']['okna']))}/{len(w['okna'])}"), flush=True)
     print(f"\n(czas {time.time() - t_:.0f} s)")
 
 
