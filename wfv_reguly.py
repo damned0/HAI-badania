@@ -53,6 +53,10 @@ def reguly(D):
         wiek = pd.Series({s: (pd.Period(m, "M") - pd.Period(pierwszy.get(s, m), "M")).n for s in ob.index})
         med6 = MED6.loc[m_prev].reindex(ob.index); skok = (ob <= 2 * MED5p.loc[m_prev].reindex(ob.index)).fillna(False)
         pompa = (ZM3.loc[m_prev].reindex(ob.index) <= 1.0).fillna(True)
+        if os.environ.get("PROGI") == "2":           # 20.10 "jak wtedy TxPD i WR PF wyglada": tylko wybrany wariant + bez zasady
+            for wk in (0, 24):
+                out.setdefault(f"wiek >= {wk:2d} m., top 150", {})[m] = set(ob[wiek >= wk].nlargest(150).index)
+            continue
         if os.environ.get("PROGI") == "1":           # 20.10 "Sprawdź te progi": siatka wiek x liczba monet
             for wk in (0, 12, 18, 24, 30, 36):
                 for N in (100, 150, 200):
@@ -131,9 +135,9 @@ def main():
             return w
         a, b, c_ = gr(["DEV", "SNP", "FNL"]), gr(["DEV", "SNP", "FNL", "M1"]), gr(["SNP"])
         print(f"  {nazwa:<31} | {M.sum(axis=1)[od:].mean():5.0f}       | {sr['DEV']:+5.2f} / {sr['SNP']:+5.2f} / {sr['FNL']:+5.2f} / {sr['M1']:+5.2f}% | "
-              f"{pln(a['rok']):>7} {a['tr']:5.1%} {a['dd_ch']:6.1f}% {a['o12'][0]:2d}/12 {pln(a['o12'][1]):>7} | "
-              f"{pln(b['rok']):>7} {b['tr']:5.1%} {b['txpd']:4.2f} {b['dd_ch']:6.1f}% {b['o12'][0]:2d}/12 {pln(b['o12'][1]):>7} {pln(b['pol'][0])}/{pln(b['pol'][1])} | "
-              f"{pln(c_['rok']):>7}", flush=True)
+              f"{pln(a['rok']):>7} {a['tr']:5.1%} TxPD {a['txpd']:4.2f} PF {a['pf']:4.2f} {a['dd_ch']:6.1f}% {a['o12'][0]:2d}/12 {pln(a['o12'][1]):>7} | "
+              f"{pln(b['rok']):>7} {b['tr']:5.1%} {b['txpd']:4.2f} PF {b['pf']:4.2f} {b['dd_ch']:6.1f}% {b['o12'][0]:2d}/12 {pln(b['o12'][1]):>7} {pln(b['pol'][0])}/{pln(b['pol'][1])} | "
+              f"{pln(c_['rok']):>7} WR {c_['tr']:5.1%} TxPD {c_['txpd']:4.2f} PF {c_['pf']:4.2f}", flush=True)
     print(f"(czas {time.time() - t_:.0f} s)")
 
 
