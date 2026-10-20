@@ -7,7 +7,7 @@ strata = mniej. Stawka stala (50), wiec rosnie liczba pozycji, nie ich wielkosc.
 Uniwersum i wejscia jak wdrozone na ZBR (wfv_dokladka.swiat: wiek >= 24 m., top 150, DEV/SNP/FNL/M1, funding, bezpieczniki).
 Warianty: dzis (1000, 20 miejsc, pulap staly) | 1000 jednostki | 500 x 10 miejsc staly | 500 jednostki |
           dla porownania: 500, stawka 10% salda rosnaca (wieksze pozycje zamiast wiecej pozycji).
-Wynik w USDT i w % salda startowego.
+Wynik w USDT i w % salda startowego. POSREDNIE=1: wersje posrednie (pulap 80/90% salda, limit pozycji, rezerwa na dokladki).
 """
 import os, sys
 import numpy as np, pandas as pd
@@ -26,10 +26,19 @@ def main():
            ("500, 10 miejsc x 50, pulap 500", dict(saldo0=500, proc=10.0, max_poz=10)),
            ("500, jednostki 50, pulap = saldo", dict(saldo0=500, proc=10.0, max_poz=None, pulap_saldo=True)),
            ("500, stawka 10% salda rosnaca", dict(saldo0=500, proc=10.0, max_poz=10, rosnie=True))]
+    if os.environ.get("POSREDNIE") == "1":          # 20.10 "Policz": wersje posrednie miedzy dzis a jednostkami
+        WAR = [WAR[0], WAR[1],
+               ("1000, jednostki, pulap = 80% salda", dict(saldo0=1000, proc=5.0, max_poz=None, pulap_saldo=True, L=0.8)),
+               ("1000, jednostki, pulap = 90% salda", dict(saldo0=1000, proc=5.0, max_poz=None, pulap_saldo=True, L=0.9)),
+               ("1000, jednostki, max 25 pozycji", dict(saldo0=1000, proc=5.0, max_poz=25, pulap_saldo=True)),
+               ("1000, jednostki, max 30 pozycji", dict(saldo0=1000, proc=5.0, max_poz=30, pulap_saldo=True)),
+               ("1000, jednostki, 20% salda tylko na dokladki", dict(saldo0=1000, proc=5.0, max_poz=None, pulap_saldo=True, rez=0.2)),
+               ("dzis + pulap 1200 (dokladki sie mieszcza)", dict(saldo0=1000, proc=5.0, max_poz=20, L=1.2)),
+               ("dzis, 16 miejsc + 200 na dokladki", dict(saldo0=1000, proc=5.0, max_poz=20, rez=0.2))]
     for nz, a in WAR:
         s0 = a["saldo0"]
-        w = z.graj(P, S, idx, SS, s0, a["proc"], 1, a.get("rosnie", False), od, None, max_poz=a["max_poz"], bezp=WD.BZ,
-                   pulap_saldo=a.get("pulap_saldo", False))
+        w = z.graj(P, S, idx, SS, s0, a["proc"], a.get("L", 1), a.get("rosnie", False), od, None, max_poz=a["max_poz"], bezp=WD.BZ,
+                   pulap_saldo=a.get("pulap_saldo", False), rezerwa_dok=a.get("rez", 0.0))
         tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
         o = [tx[(tx.pl >= x) & (tx.pl < y)].pnl.sum() for x, y in okna]
         lata = " ".join(f"{k}:{v / s0 * 100:+.0f}%" for k, v in w["lata"].items())

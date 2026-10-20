@@ -85,7 +85,7 @@ def nogi_fnl(S, kol, idx, ost):
     return out
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -173,7 +173,8 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             if dozwol is not None and not dozwol(e, czas, len(otw)): continue
             if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; continue
             w = e["w1"] * mn
-            if w <= 0 or zaang + w > pulap(saldo) + 1e-9: continue
+            # rezerwa_dok (20.10): ulamek pulapu trzymany WYLACZNIE na dokladki — pierwsze nogi wchodza do (1 - rezerwa) x pulap
+            if w <= 0 or zaang + w > pulap(saldo) * (1 - rezerwa_dok) + 1e-9: continue
             lik = L > 1 and e["m1"] <= prog_lik
             pnl = (-w / L - w * KOSZT / 100) if lik else e["r1"] / 100 * w
             likw += lik
