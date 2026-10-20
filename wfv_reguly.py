@@ -10,6 +10,7 @@ Tu kilka zasad wyboru — kazda dla miesiaca m patrzy WYLACZNIE na dane do konca
   bez skoku obrotu     obrot m-1 <= 2 x mediana m-6..m-2, potem top N wg obrotu z m-1
   bez pompy            zmiana ceny z 3 miesiecy (koniec m-4 -> koniec m-1) <= +100%, potem top N wg obrotu z m-1
   laczona              wiek >= 12 + bez pompy + top N wg mediany 6 m.
+PROGI=1 (20.10, "Sprawdź te progi"): zamiast zasad siatka wiek {0,12,18,24,30,36} m. x top {100,150,200} — czy 24 m. to nie przypadkowy szczyt.
 Pula: monety notowane na obu gieldach (>= 600 h swiec w m-1 na kazdej). Te same systemy, portfel, koszty i funding co wfv_gb.
 Uwaga na wielokrotne testowanie: wariantow jest ~14 — liczy sie ZGODNY wzor (obie gieldy, obie polowy, ostatnie 12 okien),
 nie najwyzsza liczba.
@@ -52,6 +53,11 @@ def reguly(D):
         wiek = pd.Series({s: (pd.Period(m, "M") - pd.Period(pierwszy.get(s, m), "M")).n for s in ob.index})
         med6 = MED6.loc[m_prev].reindex(ob.index); skok = (ob <= 2 * MED5p.loc[m_prev].reindex(ob.index)).fillna(False)
         pompa = (ZM3.loc[m_prev].reindex(ob.index) <= 1.0).fillna(True)
+        if os.environ.get("PROGI") == "1":           # 20.10 "Sprawdź te progi": siatka wiek x liczba monet
+            for wk in (0, 12, 18, 24, 30, 36):
+                for N in (100, 150, 200):
+                    out.setdefault(f"wiek >= {wk:2d} m., top {N}", {})[m] = set(ob[wiek >= wk].nlargest(N).index)
+            continue
         for N in (75, 150):
             out.setdefault(f"obrot 1 mies., top {N}", {})[m] = set(ob.nlargest(N).index)
             out.setdefault(f"obrot mediana 6 m., top {N}", {})[m] = set(med6.dropna().nlargest(N).index)
