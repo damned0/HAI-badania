@@ -1,0 +1,5 @@
+gb_out/
+gb_paczka/
+gb_lista.csv
+nogi_1m.parquet
+__pycache__/

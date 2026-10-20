@@ -1,0 +1,59 @@
+name: zestaw-gb
+on: { workflow_dispatch: }
+permissions: { contents: write }
+env: { TAG: zestaw-gb-20102026, GH_TOKEN: "${{ github.token }}" }
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: python zestaw_gb.py lista
+      - run: |
+          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --title "Zestaw GB: Binance + Gate, wszystkie kontrakty 2023-26 z wycofanymi (20.10)" --notes "zestaw_gb.py: 1h/5m/funding Binance i Gate, wejscia limitu 1m; podzial na shardy"
+          gh release upload $TAG gb_lista.csv --clobber
+  dane:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: gh release download $TAG --pattern gb_lista.csv --clobber
+      - run: set -o pipefail; python zestaw_gb.py dane ${{ matrix.k }} 20 | tee log_dane_${{ matrix.k }}.txt
+      - run: gh release upload $TAG gb_out/1h_binance_${{ matrix.k }}.parquet gb_out/1h_gate_${{ matrix.k }}.parquet gb_out/funding_${{ matrix.k }}.parquet gb_out/m5b_${{ matrix.k }}.tar gb_out/m5g_${{ matrix.k }}.tar log_dane_${{ matrix.k }}.txt --clobber
+  m1:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: gh release download $TAG --pattern gb_lista.csv --clobber
+      - run: set -o pipefail; python zestaw_gb.py m1 ${{ matrix.k }} 20 | tee log_m1_${{ matrix.k }}.txt
+      - run: gh release upload $TAG gb_out/m1_binance_${{ matrix.k }}.parquet gb_out/m1_gate_${{ matrix.k }}.parquet log_m1_${{ matrix.k }}.txt --clobber
+  scal:
+    needs: [dane, m1]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: |
+          mkdir -p gb_out && cd gb_out
+          gh release download $TAG --pattern '1h_*.parquet' --pattern 'funding_*.parquet' --pattern 'm1_*.parquet' --clobber
+          cd .. && gh release download $TAG --pattern gb_lista.csv --clobber
+      - run: set -o pipefail; python zestaw_gb.py scal | tee log_scal.txt
+      - run: gh release upload $TAG gb_paczka/*.parquet log_scal.txt --clobber
