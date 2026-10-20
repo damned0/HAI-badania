@@ -85,7 +85,7 @@ def nogi_fnl(S, kol, idx, ost):
     return out
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -109,7 +109,9 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     ev.sort()
     # PULAP: stala stawka -> jak w instancjach, pulap = saldo STARTOWE x L (nizej, gdy saldo spadnie);
     # rosnaca -> pulap = biezace saldo x L (rosnie razem ze stawka). Wersja 1 miala pulap rosnacy zawsze = zawyzone o 60-90%.
-    pulap = (lambda s_: max(s_, 0) * L) if rosnie else (lambda s_: min(s_, saldo0) * L)
+    # pulap_saldo (20.10, "saldo 500 i co 50 albo do slotu albo dokladki"): stala jednostka (stawka sie NIE skaluje), a pulap =
+    # biezace saldo zrealizowane x L — przybywa / ubywa jednostek razem z saldem; pozycje i dokladki biora z jednej puli.
+    pulap = (lambda s_: max(s_, 0) * L) if (rosnie or pulap_saldo) else (lambda s_: min(s_, saldo0) * L)
     otw = {}; zaj_monety = {}; real = 0.0; zaang = 0.0; zamk = []; poz = []; wyj = []; likw = 0
     hb = dict(hyb=0.0, szczyt=0.0, dok=0.0, blok=None, blokad=0, odrzut=0)
     bz = dict(dzien=-1, dpnl=0.0, seria=0, pauza_do=-1.0, szczyt=saldo0, ost7=[], odrzut=0, pauz=0)

@@ -29,7 +29,8 @@ pln = lambda x: f"{x * 10:+,.0f}".replace(",", " ")
 rng = np.random.default_rng(9)
 
 
-def main():
+def swiat():
+    """wejscia ZBR (DEV, SNP, FNL, M1) z fundingiem na uniwersum wiek >= 24 m. top 150; zwraca P, S, idx, n, od, okna, pol"""
     t_ = time.time()
     D = pd.read_parquet(os.path.join(TU, f"gb_1h_{GIELDA}.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
     os.environ["PROGI"] = "1"
@@ -69,6 +70,13 @@ def main():
         if e.get("t2") is not None: e["r2"] -= fund(e["j"], e["t2"], e["wyj"])
     od = 320 if not SZYBKO else 30
     P = [e for e in P if e["t1"] >= od]
+    pol = int(idx.searchsorted(pd.Timestamp("2024-11-15")))
+    dl = 45 * 24; okna = [(od + i * dl, min(od + (i + 1) * dl, n)) for i in range((n - od) // dl)]
+    return P, S, idx, n, od, okna, pol, t_
+
+
+def main():
+    P, S, idx, n, od, okna, pol, t_ = swiat()
     # stan w chwili decyzji o nodze 2 (zamkniecie godziny przed jej wypelnieniem)
     c = S["c"]; sp = S["sp"]
     for e in P:
@@ -81,8 +89,6 @@ def main():
     print(f"=== BRAMKA NA DOKLADKE: gielda {GIELDA.upper()}, wiek >= 24 m. top 150, {idx[od]:%Y-%m-%d}..{idx[-1]:%Y-%m-%d}, "
           f"pozycji z dokladka {len(z2)} (DEV {sum(e['sys'] == 'DEV' for e in z2)}, SNP {sum(e['sys'] == 'SNP' for e in z2)}), "
           f"sr. noga 2 {np.mean([e['r2'] for e in z2]):+.2f}% (czas {time.time() - t_:.0f} s)", flush=True)
-    pol = int(idx.searchsorted(pd.Timestamp("2024-11-15")))
-    dl = 45 * 24; okna = [(od + i * dl, min(od + (i + 1) * dl, n)) for i in range((n - od) // dl)]
 
     def portfel(Pw):
         w = z.graj(Pw, S, idx, ["DEV", "SNP", "FNL", "M1"], 1000, 5.0, 1, False, od, None, max_poz=20, bezp=BZ)
