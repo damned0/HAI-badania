@@ -90,7 +90,7 @@ def _kontrakty(w, cv):
     return round(w / cv) * cv
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -104,6 +104,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     skala = jaka czesc przyrostu salda przechodzi na stawke przy rosnie=True (1 = cala, 0,5 = polowa)."""
     """kontrakt (20.10, "mapa od salda 300-2000"): tablica USDT kontraktu Gate na jednostke ceny per moneta (mnoznik / prefiks 1000);
     noga = zaokraglona do pelnych kontraktow (najblizej), 0 kontraktow -> noga pominieta (za mala jak na minimum gieldy); brak mnoznika -> bez zaokraglenia."""
+    """mnoz_t (21.10, "sam sie umial ustawiac"): funkcja (noga, czas) -> mnoznik stawki nogi 1 i 2 (0 = noga pominieta)."""
     """wspolny portfel; proc = stawka nogi 1 zwyklej instancji w % salda startowego; od/do_ = okno w godzinach (wejscia w oknie)"""
     do_ = do_ or S["c"].shape[0]
     mn0 = proc / 100 * saldo0 / 50.0
@@ -180,6 +181,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             if dozwol is not None and not dozwol(e, czas, len(otw)): continue
             if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; continue
             w = e["w1"] * mn
+            if mnoz_t is not None: w *= mnoz_t(e, czas)
             if kontrakt is not None:
                 w0 = w; w = _kontrakty(w, kontrakt[e["j"]] * e["ce1"])
                 if w <= 0 and w0 > 0: hb["kmin"] = hb.get("kmin", 0) + 1
@@ -194,6 +196,9 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             v = otw.get(i)
             if v is None: continue
             w = e["w2"] * mn
+            if mnoz_t is not None:
+                w *= mnoz_t(e, czas)
+                if w <= 0: continue
             if kontrakt is not None:
                 w = _kontrakty(w, kontrakt[e["j"]] * e["ce2"])
                 if w <= 0: hb["kmin2"] = hb.get("kmin2", 0) + 1; continue
