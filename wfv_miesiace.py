@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ZBR MIESIAC PO MIESIACU NA TLE BTC (2026-10-21, "rozbij na miesiace i systemy" -> "A zrob taki pomiar").
 
-Swiat jak wdrozony ZBR (wfv_dokladka.swiat: wiek >= 24 m. top 150, DEV/SNP/FNL/M1, funding, bezpieczniki), 2023-01..2026-09.
+Swiat jak wdrozony ZBR (wfv_dokladka.swiat: wiek >= 24 m. top 150, DEV/SNP/FNL/ONE, funding, bezpieczniki), 2023-01..2026-09.
 Portfele: dzis (1000, 20 x 5%, pulap 1000) | mapa 20.10 (4%, dokladka 2x, max 40, pulap = saldo).
 Wynik pozycji przypisany do miesiaca WEJSCIA; w % salda startowego. Kazdy system tez SAM (ten sam portfel, tylko on).
 Rezim BTC co miesiac: HOSSA = BTC <= 20% pod dotychczasowym szczytem i zmiana 3 mies. > 0; BESSA = > 20% pod szczytem;
@@ -12,7 +12,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wfv_dokladka as WD
 z = WD.z
-SS = ["DEV", "SNP", "FNL", "M1"]
+SS = ["DEV", "SNP", "FNL", "ONE"]
 
 
 def main():
@@ -39,7 +39,7 @@ def main():
         SAM = pd.DataFrame(SAM).reindex(T.index).fillna(0)
         T = T.join(B, how="left")
         print(f"\n##### {nz}: caly okres rocznie {w['cagr']:+.1f}%, spadek {w['dd_ch']:.1f}%")
-        print("miesiac | BTC zm. % | pod szczytem % | rezim | DEV SNP FNL M1 (w portfelu, % startu) | RAZEM | tx | WR | SAM: DEV SNP FNL M1")
+        print("miesiac | BTC zm. % | pod szczytem % | rezim | DEV SNP FNL ONE (w portfelu, % startu) | RAZEM | tx | WR | SAM: DEV SNP FNL ONE")
         for m, r in T.iterrows():
             print(f"  {m} | {r.zm:+6.1f} | {r.pod_szczytem:+6.1f} | {r.rezim:<5} | " + " ".join(f"{r[s]:+6.1f}" for s in SS) +
                   f" | {r.RAZEM:+6.1f} | {r.tx:4.0f} | {r.WR:4.0f} | " + " ".join(f"{SAM.loc[m, s]:+6.1f}" for s in SS), flush=True)

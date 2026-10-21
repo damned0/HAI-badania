@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """WFV SYSTEMOW NA U100 (2026-10-21, "to teraz WFV zrob systemow na tych 100").
 
-Swiat i nogi jak wfv_reguly (DEV 14%/48 h siatka, SNP 2,0 rozst./24 h, FNL 10% 5m, M1 6%/5 min 1m, funding, model C).
+Swiat i nogi jak wfv_reguly (DEV 14%/48 h siatka, SNP 2,0 rozst./24 h, FNL 10% 5m, ONE 6%/5 min 1m, funding, model C).
 Uniwersa:
   1. lista 98 z dzis — odniesienie (ZAWYZONE: wybor z wiedza o przyszlosci)
   2. U100 z dzis, stala lista — tez zawyzone (ta sama pulapka)
   3. U100 z dzis, moneta wchodzi dopiero gdy jej kontrakt ma 24 mies. — czesciowo uczciwsze
   4. zasada U100 NA TAMTEN DZIEN: co miesiac wiek >= 24 m., obie gieldy, top 100 wg obrotu slabszej gieldy (wfv_reguly) — UCZCIWE
   5. to samo top 150 (dla porownania)
-Dla kazdego: kazdy system SAM (portfel 20 x 5%, pulap 1000) + ZBR dzis (DEV+SNP+FNL+M1, 20 x 5%) + ZBR mapa (4%, max 40,
-pulap = saldo) + ZBR mapa z bezpiecznikiem krachu (rynek 12 h <= -8% -> 24 h bez FNL/M1, jak wdrozone 21.10).
+Dla kazdego: kazdy system SAM (portfel 20 x 5%, pulap 1000) + ZBR dzis (DEV+SNP+FNL+ONE, 20 x 5%) + ZBR mapa (4%, max 40,
+pulap = saldo) + ZBR mapa z bezpiecznikiem krachu (rynek 12 h <= -8% -> 24 h bez FNL/ONE, jak wdrozone 21.10).
 Okna 45 d: ostatnie 12 (walidator 12 x 45). Wynik w % salda startowego na rok.
 """
 import os, sys, time, json
@@ -48,10 +48,10 @@ def main():
     os.makedirs(f"{m5.SP}/m5", exist_ok=True)
     FN = W.nogi_fnl(S0, kol, idx, 0.0075, 0.10, 144)
     N1 = pd.read_parquet(os.path.join(TU, f"gb_m1_{GIELDA}.parquet")); N1 = N1[(N1.d == 0.06) & N1.sym.isin(kol)]
-    M1 = [dict(sys="M1", j=J[s_], t1=(mw - t0) / HMS, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_)
+    ONE = [dict(sys="ONE", j=J[s_], t1=(mw - t0) / HMS, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_)
           for s_, mw, mx, lim_, r_, m1_ in zip(N1.sym, N1.ms_wej, N1.ms_wyj, N1.lim, N1.r, N1.m1)]
-    M1 = [e for e in M1 if 0 <= int(e["t1"]) < n - 13]
-    z.PRI["M1"] = 6
+    ONE = [e for e in ONE if 0 <= int(e["t1"]) < n - 13]
+    z.PRI["ONE"] = 6
     mies_h = idx.strftime("%Y-%m"); od = 320 if not SZYBKO else 30
     pol = int(idx.searchsorted(pd.Timestamp("2024-11-15")))
     dl = 45 * 24; okna = [(od + i * dl, min(od + (i + 1) * dl, n)) for i in range((n - od) // dl)]
@@ -81,7 +81,7 @@ def main():
         P = (W.nogi_dok(S, Zd, "proc", 0.14, 48, 0.01, "DEV", 50, 100, (25, 50)) +
              W.nogi_dok(S, Z, "atr", 2.0, 24, 0.01, "SNP", 50, 100, (50, 100)))
         P += [dict(e) for e in FN if 0 <= int(e["tz"]) < n and M[int(e["tz"]), e["j"]]]
-        P += [dict(e) for e in M1 if M[int(e["t1"]), e["j"]]]
+        P += [dict(e) for e in ONE if M[int(e["t1"]), e["j"]]]
         for e in P:
             e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
             if e.get("t2") is not None: e["r2"] -= fund(e["j"], e["t2"], e["wyj"])
@@ -89,7 +89,7 @@ def main():
         lmi = np.log(mi); sp = np.zeros(n); sp[13:] = np.exp(lmi[12:-1] - lmi[:-13]) - 1
         bl = pd.Series((sp <= -0.08).astype(float)).rolling(24, min_periods=1).max().to_numpy() > 0
         hh_ = lambda c: min(max(int(c), 0), n - 1)
-        krach = lambda e, czas: 0.0 if (bl[hh_(czas)] and e["sys"] in ("FNL", "M1")) else 1.0
+        krach = lambda e, czas: 0.0 if (bl[hh_(czas)] and e["sys"] in ("FNL", "ONE")) else 1.0
         def gr(ss, proc=5.0, mp=20, ps=False, mn=None):
             w = z.graj(P, S, idx, ss, 1000, proc, 1, False, od, None, max_poz=mp, bezp=BZ, pulap_saldo=ps, mnoz_t=mn)
             tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
@@ -98,10 +98,10 @@ def main():
             w["pol"] = (tx[tx.pl < pol].pnl.sum() / 10, tx[tx.pl >= pol].pnl.sum() / 10)
             return w
         nm = M.sum(axis=1)[od:].mean()
-        for nz, kw in [("DEV sam", dict(ss=["DEV"])), ("SNP sam", dict(ss=["SNP"])), ("FNL sam", dict(ss=["FNL"])), ("M1 sam", dict(ss=["M1"])),
-                       ("ZBR dzis 20x5%", dict(ss=["DEV", "SNP", "FNL", "M1"])),
-                       ("ZBR mapa 4%/40", dict(ss=["DEV", "SNP", "FNL", "M1"], proc=4.0, mp=40, ps=True)),
-                       ("ZBR mapa 4%/40 + krach", dict(ss=["DEV", "SNP", "FNL", "M1"], proc=4.0, mp=40, ps=True, mn=krach))]:
+        for nz, kw in [("DEV sam", dict(ss=["DEV"])), ("SNP sam", dict(ss=["SNP"])), ("FNL sam", dict(ss=["FNL"])), ("ONE sam", dict(ss=["ONE"])),
+                       ("ZBR dzis 20x5%", dict(ss=["DEV", "SNP", "FNL", "ONE"])),
+                       ("ZBR mapa 4%/40", dict(ss=["DEV", "SNP", "FNL", "ONE"], proc=4.0, mp=40, ps=True)),
+                       ("ZBR mapa 4%/40 + krach", dict(ss=["DEV", "SNP", "FNL", "ONE"], proc=4.0, mp=40, ps=True, mn=krach))]:
             w = gr(**kw)
             print(f"  {nazwa:<50} | {nz:<22} | {nm:4.0f} | {w['cagr']:+6.1f} | {w['tr']:.1%} | {w['txpd']:.2f} | {w['pf']:.2f} | {w['dd_ch']:6.1f} | "
                   f"{w['najg']:+6.1f} | {w['o12'][0]:2d}/12 {w['o12'][1]:+6.0f} | {w['pol'][0]:+5.0f} / {w['pol'][1]:+5.0f}", flush=True)

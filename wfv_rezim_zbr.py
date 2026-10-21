@@ -4,9 +4,9 @@
 Swiat jak wdrozony ZBR (wfv_dokladka.swiat), 2023-01..2026-09. Trzy pomysly, wszystko z PRZESZLOSCI:
   A. POKRETLO RYZYKA wg rezimu BTC (dzienny, z zamkniecia POPRZEDNIEGO dnia): HOSSA = <= 20% pod szczytem i 90 d na plusie,
      BESSA = > 20% pod szczytem, reszta BOK. Mnoznik stawki albo limit slotow (ulamek max_poz) per rezim.
-  B. WYBOR SYSTEMOW wg rezimu: w bessie (i/lub boku) mniej FNL/M1, wiecej DEV/SNP.
+  B. WYBOR SYSTEMOW wg rezimu: w bessie (i/lub boku) mniej FNL/ONE, wiecej DEV/SNP.
   C. BEZPIECZNIK NA KRACH: indeks rynku (rowna waga, monety uniwersum) spadl o >= X% w ostatnich w h (swiece ZAMKNIETE przed
-     godzina wejscia) -> brak nowych nog FNL+M1 (albo wszystkich) przez P h.
+     godzina wejscia) -> brak nowych nog FNL+ONE (albo wszystkich) przez P h.
 KONTROLA: ten sam przebieg przesuniety w czasie o losowy odcinek (rezim: >= 90 d; blokada krachu: losowe przesuniecie maski)
 — tyle samo i tak samo zgrupowanych blokad, w zlych miejscach. 5 losowan. Dwa portfele: dzis (20 x 5%, pulap 1000) i mapa (4%/40).
 """
@@ -15,7 +15,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wfv_dokladka as WD
 z = WD.z
-SS = ["DEV", "SNP", "FNL", "M1"]
+SS = ["DEV", "SNP", "FNL", "ONE"]
 NLOS = int(os.environ.get("NLOS", "5"))
 rng = np.random.default_rng(21)
 
@@ -64,14 +64,14 @@ def main():
     WAR = []
     for m3 in ((1.25, 1, 0.75), (1.5, 1, 0.5), (1, 1, 0.5), (1.25, 1, 1), (1, 0.75, 0.75)):
         WAR.append((f"A stawka H/B/Be x{m3[0]}/{m3[1]}/{m3[2]}", "rez", rez_mnoz(m3)))
-    WAR.append(("B bessa: FNL/M1 x0", "rez", rez_sys({2: {"FNL": 0, "M1": 0}})))
-    WAR.append(("B bessa: FNL/M1 x0,5", "rez", rez_sys({2: {"FNL": 0.5, "M1": 0.5}})))
-    WAR.append(("B bok+bessa: FNL/M1 x0,5", "rez", rez_sys({1: {"FNL": 0.5, "M1": 0.5}, 2: {"FNL": 0.5, "M1": 0.5}})))
-    WAR.append(("B bessa: DEV/SNP x1,5, FNL/M1 x0,5", "rez", rez_sys({2: {"FNL": 0.5, "M1": 0.5, "DEV": 1.5, "SNP": 1.5}})))
+    WAR.append(("B bessa: FNL/ONE x0", "rez", rez_sys({2: {"FNL": 0, "ONE": 0}})))
+    WAR.append(("B bessa: FNL/ONE x0,5", "rez", rez_sys({2: {"FNL": 0.5, "ONE": 0.5}})))
+    WAR.append(("B bok+bessa: FNL/ONE x0,5", "rez", rez_sys({1: {"FNL": 0.5, "ONE": 0.5}, 2: {"FNL": 0.5, "ONE": 0.5}})))
+    WAR.append(("B bessa: DEV/SNP x1,5, FNL/ONE x0,5", "rez", rez_sys({2: {"FNL": 0.5, "ONE": 0.5, "DEV": 1.5, "SNP": 1.5}})))
     KR = []
     for wh, thr in ((4, 3), (4, 5), (12, 5), (12, 8), (24, 6), (24, 10)):
         for ph in (12, 24, 48):
-            for cel in ("FNL+M1", "wszystkie"):
+            for cel in ("FNL+ONE", "wszystkie"):
                 KR.append((f"C krach rynek {wh:2d} h <= -{thr}%, pauza {ph:2d} h, {cel}", wh, thr, ph, cel))
     for pn, kw in PORT:
         b = gra(kw)
@@ -93,7 +93,7 @@ def main():
             linia(nz, w, L)
         for nz, wh, thr, ph, cel in KR:
             bl, _ = krach(wh, thr, ph, cel)
-            tgt = ("FNL", "M1") if cel == "FNL+M1" else tuple(SS)
+            tgt = ("FNL", "ONE") if cel == "FNL+ONE" else tuple(SS)
             fm = lambda B_: (lambda e, czas: 0.0 if (B_[hh(czas)] and e["sys"] in tgt) else 1.0)
             w = gra(kw, fm(bl)); w["udz_bl"] = bl[od:].mean()
             L = [gra(kw, fm(np.roll(bl, int(rng.integers(30 * 24, n - 30 * 24))))) for _ in range(NLOS)]

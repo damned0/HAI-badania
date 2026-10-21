@@ -3,9 +3,9 @@
 do 48h ... skan co godzinę ... system antyobsunięciowy" -> "Ok mierzmy").
 
 Wejscia jak w ZBR (model C): DEV 14% / 48 h (siatka, dokladka 21%), SNP 2,0 rozstepu / 24 h (dokladka 3,0), FNL 10% pod
-swieca 5m / 12 h, M1 = limit 1m 6% pod max zamkniecia z 5 min / 12 h (nogi_1m.parquet). Mechanizm zmienia TYLKO wyjscie.
+swieca 5m / 12 h, ONE = limit 1m 6% pod max zamkniecia z 5 min / 12 h (nogi_1m.parquet). Mechanizm zmienia TYLKO wyjscie.
 Siatka godzinowa: decyzja na zamknieciu godziny, wyjscie po tym zamknieciu (bez zagladania w przyszlosc). Czas bazowy
-liczony od godziny wypelnienia (FNL/M1 przyblizone do pelnej godziny — tak samo dla bazy i wariantow). Twarda granica 48 h.
+liczony od godziny wypelnienia (FNL/ONE przyblizone do pelnej godziny — tak samo dla bazy i wariantow). Twarda granica 48 h.
 Funding prawdziwy (za czas trzymania kazdej czesci), koszt 0,0885% na wejscie+wyjscie.
 Warianty:
   czasy     wszystko 48 h, baza x2, 1/3 baza + 1/3 24 h + 1/3 48 h, 1/2 baza + 1/2 48 h
@@ -29,7 +29,7 @@ TU = os.path.dirname(os.path.abspath(__file__))
 KOSZT, HMS = z.KOSZT, z.HMS
 SZYBKO = os.environ.get("SZYBKO") == "1"
 MAXH = 48
-BAZA_H = {"DEV": 48, "SNP": 24, "FNL": 12, "M1": 12}
+BAZA_H = {"DEV": 48, "SNP": 24, "FNL": 12, "ONE": 12}
 BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
 POSLIZG = 0.5
 pln = lambda x: f"{x * 10:+,.0f}".replace(",", " ")
@@ -63,8 +63,8 @@ def main():
     g = N1[(N1.W == 5) & (N1.d == 0.06) & (N1.H == 12)]
     J = {s: j for j, s in enumerate(kol)}
     for s_, mw, lim_ in zip(g.sym, g.ms_wej, g.lim):
-        if s_ in J: P.append(dict(sys="M1", j=J[s_], t1=(mw - t0) / HMS, r1=0.0, w1=50.0, t2=None, ce1=lim_, m1=0.0))
-    z.PRI["M1"] = 6
+        if s_ in J: P.append(dict(sys="ONE", j=J[s_], t1=(mw - t0) / HMS, r1=0.0, w1=50.0, t2=None, ce1=lim_, m1=0.0))
+    z.PRI["ONE"] = 6
     # pozycje z miejscem na 48 h, z opisem sciezki
     POZ = []
     for e in P:
@@ -193,7 +193,7 @@ def main():
                   + f" | najgl. {np.nanmin(dd):6.1f}% | te ponizej -30% skonczyly sr. {np.nanmean(ko[dd <= -30]) if (dd <= -30).any() else np.nan:+6.1f}%", flush=True)
 
     # --- 2. warianty stale
-    UNI = {"ZBR dzis (DEV+SNP+FNL)": ["DEV", "SNP", "FNL"], "ZBR + M1 6%": ["DEV", "SNP", "FNL", "M1"]}
+    UNI = {"ZBR dzis (DEV+SNP+FNL)": ["DEV", "SNP", "FNL"], "ZBR + ONE 6%": ["DEV", "SNP", "FNL", "ONE"]}
     WYN = {u: {} for u in UNI}
     print("\n--- 2. KAZDE WEJSCIE OSOBNO (srednio po kosztach i fundingu / WR) i PORTFEL ZBR 20 x 5%", flush=True)
     for nazwa, f in WARIANTY.items():

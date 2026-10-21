@@ -100,16 +100,16 @@ def main():
     os.makedirs(f"{m5.SP}/m5", exist_ok=True)
     FN = W.nogi_fnl(S0, kol, idx, 0.0075, 0.10, 144)
     N1 = pd.read_parquet(os.path.join(TU, f"gb_m1_{GIELDA}.parquet")); N1 = N1[(N1.d == 0.06) & N1.sym.isin(kol)]
-    M1 = [dict(sys="M1", j=J[s_], t1=(mw - t0) / HMS, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_)
+    ONE = [dict(sys="ONE", j=J[s_], t1=(mw - t0) / HMS, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_)
           for s_, mw, mx, lim_, r_, m1_ in zip(N1.sym, N1.ms_wej, N1.ms_wyj, N1.lim, N1.r, N1.m1)]
-    M1 = [e for e in M1 if 0 <= int(e["t1"]) < n - 13]
-    z.PRI["M1"] = 6
+    ONE = [e for e in ONE if 0 <= int(e["t1"]) < n - 13]
+    z.PRI["ONE"] = 6
     mies_h = idx.strftime("%Y-%m"); od = 320 if not SZYBKO else 30
     pol = int(idx.searchsorted(pd.Timestamp("2024-11-15")))
     dl = 45 * 24; okna = [(od + i * dl, min(od + (i + 1) * dl, n)) for i in range((n - od) // dl)]
     dni = (idx[-1] - idx[od]).days
-    print("  zasada                          | monet naraz | wejscie srednio DEV / SNP / FNL / M1 | ZBR dzis: na rok, WR, spadek, 12x45 okna+ suma | "
-          "ZBR+M1: na rok, WR, TxPD, spadek, 12x45 okna+ suma, polowy | sam SNP na rok", flush=True)
+    print("  zasada                          | monet naraz | wejscie srednio DEV / SNP / FNL / ONE | ZBR dzis: na rok, WR, spadek, 12x45 okna+ suma | "
+          "ZBR+ONE: na rok, WR, TxPD, spadek, 12x45 okna+ suma, polowy | sam SNP na rok", flush=True)
     MLODE = R.pop("_mlode", None)
     WAR = [("lista 98 z dzis (odniesienie)", None)] + list(R.items())
     if MLODE is not None:
@@ -132,9 +132,9 @@ def main():
         P = (W.nogi_dok(S, Zd, "proc", 0.14, 48, 0.01, "DEV", 50, 100, (25, 50)) +
              W.nogi_dok(S, Z, "atr", 2.0, 24, 0.01, "SNP", 50, 100, (50, 100)))
         P += [dict(e) for e in FN if 0 <= int(e["tz"]) < n and M[int(e["tz"]), e["j"]]]
-        P += [dict(e) for e in M1 if M[int(e["t1"]), e["j"]]]
+        P += [dict(e) for e in ONE if M[int(e["t1"]), e["j"]]]
         for e in P:
-            if e["sys"] != "M1": e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
+            if e["sys"] != "ONE": e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
             else: e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
             if e.get("t2") is not None: e["r2"] -= fund(e["j"], e["t2"], e["wyj"])
         P = [e for e in P if e["t1"] >= od]
@@ -150,15 +150,15 @@ def main():
             else:
                 wolne = 10 if ">= 10" in nazwa else 15
                 dozw = lambda e, czas, n_otw: (not ml(e)) or (20 - n_otw >= wolne)
-        sr = {s: np.mean([e["r1"] for e in P if e["sys"] == s]) if any(e["sys"] == s for e in P) else np.nan for s in ("DEV", "SNP", "FNL", "M1")}
+        sr = {s: np.mean([e["r1"] for e in P if e["sys"] == s]) if any(e["sys"] == s for e in P) else np.nan for s in ("DEV", "SNP", "FNL", "ONE")}
         def gr(ss):
             w = z.graj(P, S, idx, ss, 1000, 5.0, 1, False, od, None, max_poz=20, bezp=BZ, dozwol=dozw)
             tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
             ok_ = [tx[(tx.pl >= a) & (tx.pl < b)].pnl.sum() for a, b in okna][-12:]
             w["o12"] = (sum(x > 0 for x in ok_), sum(ok_)); w["pol"] = (tx[tx.pl < pol].pnl.sum(), tx[tx.pl >= pol].pnl.sum())
             return w
-        a, b, c_ = gr(["DEV", "SNP", "FNL"]), gr(["DEV", "SNP", "FNL", "M1"]), gr(["SNP"])
-        print(f"  {nazwa:<31} | {M.sum(axis=1)[od:].mean():5.0f}       | {sr['DEV']:+5.2f} / {sr['SNP']:+5.2f} / {sr['FNL']:+5.2f} / {sr['M1']:+5.2f}% | "
+        a, b, c_ = gr(["DEV", "SNP", "FNL"]), gr(["DEV", "SNP", "FNL", "ONE"]), gr(["SNP"])
+        print(f"  {nazwa:<31} | {M.sum(axis=1)[od:].mean():5.0f}       | {sr['DEV']:+5.2f} / {sr['SNP']:+5.2f} / {sr['FNL']:+5.2f} / {sr['ONE']:+5.2f}% | "
               f"{pln(a['rok']):>7} {a['tr']:5.1%} TxPD {a['txpd']:4.2f} PF {a['pf']:4.2f} {a['dd_ch']:6.1f}% {a['o12'][0]:2d}/12 {pln(a['o12'][1]):>7} | "
               f"{pln(b['rok']):>7} {b['tr']:5.1%} {b['txpd']:4.2f} PF {b['pf']:4.2f} {b['dd_ch']:6.1f}% {b['o12'][0]:2d}/12 {pln(b['o12'][1]):>7} {pln(b['pol'][0])}/{pln(b['pol'][1])} | "
               f"{pln(c_['rok']):>7} WR {c_['tr']:5.1%} TxPD {c_['txpd']:4.2f} PF {c_['pf']:4.2f}", flush=True)

@@ -4,7 +4,7 @@
 Pomysl: zamiast sztywnych 20 miejsc x 50 USDT i pulapu 1000 — saldo dzielone na jednostki po 50 USDT; kazda jednostka idzie
 na nowa pozycje (1 jednostka) albo dokladke (2 jednostki). Pulap = biezace saldo zrealizowane: zarobek = wiecej jednostek,
 strata = mniej. Stawka stala (50), wiec rosnie liczba pozycji, nie ich wielkosc.
-Uniwersum i wejscia jak wdrozone na ZBR (wfv_dokladka.swiat: wiek >= 24 m., top 150, DEV/SNP/FNL/M1, funding, bezpieczniki).
+Uniwersum i wejscia jak wdrozone na ZBR (wfv_dokladka.swiat: wiek >= 24 m., top 150, DEV/SNP/FNL/ONE, funding, bezpieczniki).
 Warianty: dzis (1000, 20 miejsc, pulap staly) | 1000 jednostki | 500 x 10 miejsc staly | 500 jednostki |
           dla porownania: 500, stawka 10% salda rosnaca (wieksze pozycje zamiast wiecej pozycji).
 Wynik w USDT i w % salda startowego. POSREDNIE=1: wersje posrednie (pulap 80/90% salda, limit pozycji, rezerwa na dokladki).
@@ -14,7 +14,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wfv_dokladka as WD
 z = WD.z
-SS = ["DEV", "SNP", "FNL", "M1"]
+SS = ["DEV", "SNP", "FNL", "ONE"]
 
 
 def main():

@@ -238,7 +238,7 @@ def main():
                     kand = st.loc[[tuple(f(x) for f, x in zip((int, float, int), w.split(":"))) for w in os.environ["L1M_WAR"].split(",")]]
                 print(f"\n  warianty 1m do portfela (srednia > losowej i obie polowy na plus, top 4 wg sumy): {len(kand)}", flush=True)
                 print(kand.round(3).to_string(), flush=True)
-                z.PRI["M1"] = 6
+                z.PRI["ONE"] = 6
                 for okres, ss, P, a, b in OKR:
                     print(f"\n  --- {okres}, 20 x 5%, FNL {g_:.0%}", flush=True)
                     linia("bez 1m (DZIS)", gotowe(P), ss, a, b)
@@ -250,10 +250,10 @@ def main():
                             if j is None: continue
                             t1 = (mw - t0) / MS_H; wy = (mx - t0) / MS_H
                             if t1 < od or wy >= n: continue
-                            M.append(dict(sys="M1", j=j, t1=t1, wyj=wy, r1=r_ - fund(j, t1, wy), m1=m1_, w1=50.0, t2=None, ce1=lim_,
+                            M.append(dict(sys="ONE", j=j, t1=t1, wyj=wy, r1=r_ - fund(j, t1, wy), m1=m1_, w1=50.0, t2=None, ce1=lim_,
                                           pl1=t1 - W_ / 60, fill1=int(np.floor(t1)), do1=t1))
-                        linia(f"+ 1m {d_:.0%} / {W_} min / {H_} h ({len(M)} nog)", gotowe(P) + M, ss + ["M1"], a, b)
-                        linia(f"  sam 1m {d_:.0%} / {W_} min / {H_} h", M, ["M1"], a, b)
+                        linia(f"+ 1m {d_:.0%} / {W_} min / {H_} h ({len(M)} nog)", gotowe(P) + M, ss + ["ONE"], a, b)
+                        linia(f"  sam 1m {d_:.0%} / {W_} min / {H_} h", M, ["ONE"], a, b)
             if SZYBKIE:                                   # koncept czasu wypelnienia: wieksza stawka dla wypelnien <= 1 h od postawienia
                 def ttf(e):
                     if e["sys"] in ("DEV", "SNP"): return e["t1"] - (e["t0"] + 1)

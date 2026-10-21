@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """SZYBSZY BEZPIECZNIK NA KRACH Z OI (2026-10-21, "A czy dane OI i likwidacje nie bylyby w stanie wspomoc doktryn?" -> "Tak pusc to").
 
-Swiat jak wdrozony ZBR od 21.10: zasada U100 na tamten dzien (UNI_N=100: wiek >= 24 m., top 100), DEV/SNP/FNL/M1, funding,
+Swiat jak wdrozony ZBR od 21.10: zasada U100 na tamten dzien (UNI_N=100: wiek >= 24 m., top 100), DEV/SNP/FNL/ONE, funding,
 bezpieczniki, portfel mapa (4%, dokladka 2x, max 40, pulap = saldo). ODNIESIENIE = bezpiecznik wdrozony 21.10 (indeks cen 12 h <= -8%
-na zamknietych swiecach 1h -> 24 h bez nowych FNL/M1).
+na zamknietych swiecach 1h -> 24 h bez nowych FNL/ONE).
 NOWE: indeks OI rynku (oi_rynek_5m.parquet: srednia rowna waga zmian log liczby kontraktow 98 monet Binance, co 5 min) spadl o >= X%
-w oknie w -> pauza P h dla FNL/M1. Decyzja z paskow 5m ZAMKNIETYCH przed chwila wejscia (wejscie FNL = swieca 5m, M1 = minuta;
+w oknie w -> pauza P h dla FNL/ONE. Decyzja z paskow 5m ZAMKNIETYCH przed chwila wejscia (wejscie FNL = swieca 5m, ONE = minuta;
 DEV/SNP nie sa blokowane). Warianty: samo OI zamiast ceny | OI LUB cena (oba bezpieczniki naraz).
 KONTROLA: maska OI przesunieta o losowy odcinek (5 losowan). Likwidacji godzinowych z Coinalyze jest ~67 dni — za malo na historie.
 """
@@ -15,7 +15,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wfv_dokladka as WD
 z = WD.z
-SS = ["DEV", "SNP", "FNL", "M1"]
+SS = ["DEV", "SNP", "FNL", "ONE"]
 TU = os.path.dirname(os.path.abspath(__file__))
 rng = np.random.default_rng(31)
 NLOS = int(os.environ.get("NLOS", "5"))
@@ -49,8 +49,8 @@ def main():
     h_ = lambda c: min(max(int(c), 0), n - 1)
     k_ = lambda c: min(max(int(c * 12), 0), N5 - 1)                           # pasek 5m, w ktorym jest chwila wejscia
     def fab(B5, cena):
-        return lambda e, czas: 0.0 if (e["sys"] in ("FNL", "M1") and (B5[k_(czas)] or (cena and bl_cena[h_(czas)]))) else 1.0
-    b0 = gra(None); b1 = gra(lambda e, czas: 0.0 if (e["sys"] in ("FNL", "M1") and bl_cena[h_(czas)]) else 1.0)
+        return lambda e, czas: 0.0 if (e["sys"] in ("FNL", "ONE") and (B5[k_(czas)] or (cena and bl_cena[h_(czas)]))) else 1.0
+    b0 = gra(None); b1 = gra(lambda e, czas: 0.0 if (e["sys"] in ("FNL", "ONE") and bl_cena[h_(czas)]) else 1.0)
     print(f"=== KRACH Z OI: gielda {WD.GIELDA.upper()}, U100 na tamten dzien, portfel mapa 4%/40, {idx[od]:%Y-%m-%d}..{idx[-1]:%Y-%m-%d}", flush=True)
     print("wariant | rocznie % | vs wdrozone | WR | TxPD | PF | spadek % | najg. 45 d | okna+ | polowy vs wdrozone | pazdz. 2025 | % czasu pauzy | KONTROLA rocznie / spadek | bije los. zysk / spadek")
     def linia(nz, w, L, udz):

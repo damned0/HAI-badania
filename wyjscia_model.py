@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MODEL KONTROLI POZYCJI (2026-10-20, "modelami też nie zautomatyzujemy tej kontroli pozycji?" -> "Zrób ten pomiar").
 
-Te same wejscia i ten sam portfel co wyjscia_48h.py (DEV 14%/48 h, SNP 2,0/24 h, FNL 10%/12 h, M1 6%/12 h; ZBR 20 x 5%,
+Te same wejscia i ten sam portfel co wyjscia_48h.py (DEV 14%/48 h, SNP 2,0/24 h, FNL 10%/12 h, ONE 6%/12 h; ZBR 20 x 5%,
 bezpieczniki, funding, bez strefy). Pozycja domyslnie trzyma do 48 h. W punktach kontrolnych (6, 12, 18, 24, 30, 36, 42 h
 od wypelnienia) model patrzy na stan pozycji i prognozuje, ile da DOTRZYMANIE do 48 h od tej chwili (po fundingu).
 Prognoza ponizej progu -> zamknij teraz.
@@ -23,7 +23,7 @@ KOSZT, HMS = z.KOSZT, z.HMS
 SZYBKO = os.environ.get("SZYBKO") == "1"
 MAXH = 48
 PK = (6, 12, 18, 24, 30, 36, 42)
-BAZA_H = {"DEV": 48, "SNP": 24, "FNL": 12, "M1": 12}
+BAZA_H = {"DEV": 48, "SNP": 24, "FNL": 12, "ONE": 12}
 ZR = list(BAZA_H)
 BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
 PROGI = (-2.0, -1.0, 0.0, 1.0)
@@ -56,8 +56,8 @@ def main():
     g = N1[(N1.W == 5) & (N1.d == 0.06) & (N1.H == 12)]
     J = {s: j for j, s in enumerate(kol)}
     for s_, mw, lim_ in zip(g.sym, g.ms_wej, g.lim):
-        if s_ in J: P.append(dict(sys="M1", j=J[s_], t1=(mw - t0) / HMS, r1=0.0, w1=50.0, t2=None, ce1=lim_, m1=0.0))
-    z.PRI["M1"] = 6
+        if s_ in J: P.append(dict(sys="ONE", j=J[s_], t1=(mw - t0) / HMS, r1=0.0, w1=50.0, t2=None, ce1=lim_, m1=0.0))
+    z.PRI["ONE"] = 6
     POZ = []
     for e in P:
         fh = int(np.floor(e["t1"]))
@@ -140,7 +140,7 @@ def main():
                 f"najg. {pln(min(w['okna'])):>7} | polowy {pln(w['p1'])} / {pln(w['p2'])}{dop}")
     def nog(N_):
         r = np.array([e["r1"] for e in N_]); return f"sr. {r.mean():+5.2f}% WR {(r > 0).mean():5.1%}"
-    UNI = {"ZBR dzis (DEV+SNP+FNL)": ["DEV", "SNP", "FNL"], "ZBR + M1 6%": ["DEV", "SNP", "FNL", "M1"]}
+    UNI = {"ZBR dzis (DEV+SNP+FNL)": ["DEV", "SNP", "FNL"], "ZBR + ONE 6%": ["DEV", "SNP", "FNL", "ONE"]}
     rng = np.random.default_rng(5)
     print(f"\n--- 2. PORTFEL ZBR 20 x 5% (okres poza proba od {idx[a0]:%Y-%m-%d}; kazde wejscie osobno: srednio / WR)", flush=True)
     stale = {"BAZA (dzis)": lambda e: e["E0"], "wszystko 48 h": lambda e: e["fh"] + MAXH}
@@ -180,7 +180,7 @@ def main():
     #     A "raz": w chwili czasu bazowego prognoza > prog -> trzymaj do 48 h, inaczej zamknij jak dzis
     #     B "kaskada": w czasie bazowym i potem w kazdym punkcie kontrolnym: prognoza > prog -> trzymaj do nastepnego punktu
     #     DEV ma baze 48 h — nie ma czego przedluzac (zostaje jak dzis). Kontrola: losowe przedluzanie z ta sama czestoscia.
-    print("\n--- 3. ODWROTNIE: zegar jak dzis, model PRZEDLUZA tylko pozycje z dobra prognoza (SNP od 24 h, FNL/M1 od 12 h)", flush=True)
+    print("\n--- 3. ODWROTNIE: zegar jak dzis, model PRZEDLUZA tylko pozycje z dobra prognoza (SNP od 24 h, FNL/ONE od 12 h)", flush=True)
     def przedluz(prog, kaskada):
         def f(e):
             bh = BAZA_H[e["sys"]]
@@ -220,7 +220,7 @@ def main():
                 los = lambda e: (e["fh"] + MAXH if BAZA_H[e["sys"]] < MAXH and rng.random() < udz else e["E0"])
             Ls = [zbuduj(los, POZ_T) for _ in range(3 if SZYBKO else 5)]
             nz = f"{'kaskada' if kaskada else 'raz do 48 h'}, prognoza > {prog:+.0f}%"
-            print(f"  {nz}: przedluzonych {udz:.0%} pozycji SNP/FNL/M1, sr. o {dl_[dl_ > 0].mean() if (dl_ > 0).any() else 0:.0f} h | wejscia {nog(N_)} | losowo {nog(Ls[0])}", flush=True)
+            print(f"  {nz}: przedluzonych {udz:.0%} pozycji SNP/FNL/ONE, sr. o {dl_[dl_ > 0].mean() if (dl_ > 0).any() else 0:.0f} h | wejscia {nog(N_)} | losowo {nog(Ls[0])}", flush=True)
             for u, ss in UNI.items():
                 w = portfel(N_, ss); wl = [portfel(L_, ss) for L_ in Ls]
                 print(linia(f"[{u[:9]}] {nz}", w,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """HYBRYDA W PORTFELU ZBR: CEL/STOP vs WYJSCIE PO CZASIE (2026-10-21, "Policz dobrze" po hyb_czas_wfv.py).
 
-Swiat jak wdrozony ZBR (wfv_dokladka.swiat: wiek >= 24 m. top 150, DEV/SNP/FNL/M1, funding, bezpieczniki) + nogi HYB z
+Swiat jak wdrozony ZBR (wfv_dokladka.swiat: wiek >= 24 m. top 150, DEV/SNP/FNL/ONE, funding, bezpieczniki) + nogi HYB z
 sygnalow hybrydy WFV (sygnaly_LXCpERH_srednia.parquet, 2025-02..2026-08): limit 1,0 rozstepu pod zamknieciem swiecy sygnalu,
 wazny 1 h (model C), stawka 0,5 jednostki (ZBR_HYBRYDA_MULT), moneta musi byc w uniwersum (wiek) w chwili sygnalu,
 blokada hybrydy 30 USDT / x2 jak live. Funding liczony za czas trzymania. Okres porownania = okres sygnalow hybrydy.
@@ -66,7 +66,7 @@ def main():
     for nz, kw in PORT:
         for k in ("bez", "tpsl", "6", "12", "24"):
             Pw = list(P) + ([] if k == "bez" else HYB[k])
-            ss = ["DEV", "SNP", "FNL", "M1"] + ([] if k == "bez" else ["HYB"])
+            ss = ["DEV", "SNP", "FNL", "ONE"] + ([] if k == "bez" else ["HYB"])
             w = z.graj(Pw, S, idx, ss, 1000, kw["proc"], 1, False, a, b, max_poz=kw["max_poz"], bezp=WD.BZ, hyb_blok=(30, 2),
                        pulap_saldo=kw["pulap_saldo"])
             tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"]); pm = (a + b) // 2

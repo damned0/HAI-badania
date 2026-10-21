@@ -2,7 +2,7 @@
 """MAPA ZAROBKOW OD SALDA (2026-10-20, "symulacja optymalnej mapy zarobkow od salda 300-500-1000-2000$ ... slot/pozycja/dokladka
 z pokryciem 80%").
 
-Swiat jak wfv_skala (uniwersum wiek >= 24 m. top 150, DEV/SNP/FNL/M1, funding, bezpieczniki ZBR), pulap = biezace saldo x POKRYCIE.
+Swiat jak wfv_skala (uniwersum wiek >= 24 m. top 150, DEV/SNP/FNL/ONE, funding, bezpieczniki ZBR), pulap = biezace saldo x POKRYCIE.
 NOWE wobec wfv_skala: kazda noga zaokraglona do PELNYCH kontraktow Gate (mnoznik z gb_lista.csv, cena wejscia), 0 kontraktow ->
 noga pominieta. Dopiero to sprawia, ze saldo 300 i 2000 sie roznia (bez tego wynik w % jest identyczny dla kazdego salda).
 Siatka: saldo (env SALDO) x pokrycie 80/100% x jednostka % startu x dokladka (krotnosc nogi 1) x max pozycji.
@@ -12,7 +12,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wfv_dokladka as WD
 z = WD.z
-SS = ["DEV", "SNP", "FNL", "M1"]
+SS = ["DEV", "SNP", "FNL", "ONE"]
 TU = os.path.dirname(os.path.abspath(__file__))
 SALDA = [float(x) for x in os.environ.get("SALDO", "300,500,1000,2000").split(",")]
 

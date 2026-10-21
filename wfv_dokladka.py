@@ -30,7 +30,7 @@ rng = np.random.default_rng(9)
 
 
 def swiat():
-    """wejscia ZBR (DEV, SNP, FNL, M1) z fundingiem na uniwersum wiek >= 24 m. top 150; zwraca P, S, idx, n, od, okna, pol"""
+    """wejscia ZBR (DEV, SNP, FNL, ONE) z fundingiem na uniwersum wiek >= 24 m. top 150; zwraca P, S, idx, n, od, okna, pol"""
     t_ = time.time()
     D = pd.read_parquet(os.path.join(TU, f"gb_1h_{GIELDA}.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
     os.environ["PROGI"] = "1"
@@ -64,8 +64,8 @@ def swiat():
     for s_, mw, mx, lim_, r_, m1_ in zip(N1.sym, N1.ms_wej, N1.ms_wyj, N1.lim, N1.r, N1.m1):
         t1 = (mw - t0) / HMS
         if 0 <= int(t1) < n - 13 and M[int(t1), J[s_]]:
-            P.append(dict(sys="M1", j=J[s_], t1=t1, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_))
-    z.PRI["M1"] = 6
+            P.append(dict(sys="ONE", j=J[s_], t1=t1, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_))
+    z.PRI["ONE"] = 6
     for e in P:
         e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
         if e.get("t2") is not None: e["r2"] -= fund(e["j"], e["t2"], e["wyj"])
@@ -92,7 +92,7 @@ def main():
           f"sr. noga 2 {np.mean([e['r2'] for e in z2]):+.2f}% (czas {time.time() - t_:.0f} s)", flush=True)
 
     def portfel(Pw):
-        w = z.graj(Pw, S, idx, ["DEV", "SNP", "FNL", "M1"], 1000, 5.0, 1, False, od, None, max_poz=20, bezp=BZ)
+        w = z.graj(Pw, S, idx, ["DEV", "SNP", "FNL", "ONE"], 1000, 5.0, 1, False, od, None, max_poz=20, bezp=BZ)
         tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
         o = [tx[(tx.pl >= a) & (tx.pl < b)].pnl.sum() for a, b in okna]
         w["o12"] = (sum(x > 0 for x in o[-12:]), sum(o[-12:])); w["najg"] = min(o)

@@ -9,7 +9,7 @@ obu gieldach (>= 600 h swiec na kazdej). Obrot = slabsza gielda (Gate bez mnozni
 UNI=98: dzisiejsza lista 98 przez caly okres (odniesienie — tak liczylismy dotad).
 Przynaleznosc decyduje TYLKO o nowych zleceniach (sygnal / ranga liczona wsrod czlonkow); pozycja otwarta konczy sie normalnie.
 Systemy jak dzis (model C): DEV 14% / 21% dokladka / 48 h (siatka), SNP 2,0 / 3,0 rozstepu / 24 h, FNL 10% pod swieca 5m /
-4 h / 12 h, M1 6% pod max zamkniec 1m z 5 min / 12 h. ZBR = wspolny portfel 20 x 5%, bezpieczniki (dzienny -8%, hamulec 15/25%),
+4 h / 12 h, ONE 6% pod max zamkniec 1m z 5 min / 12 h. ZBR = wspolny portfel 20 x 5%, bezpieczniki (dzienny -8%, hamulec 15/25%),
 jedna pozycja na monete, bez strefy 8% (do niej trzeba swiec 1m wszystkich monet). Hybryda: tylko na 98 (model i cechy sa
 dla 98) — tu jej nie ma. Funding odejmowany od kazdej nogi. Wynik w PLN przy saldzie 10 000.
 Kontrola losowa: kazde wejscie zastapione wejsciem po zamknieciu losowej godziny tego samego dnia (ta sama moneta, ten sam czas trzymania).
@@ -29,7 +29,7 @@ GIELDA = os.environ.get("GIELDA", "binance")
 UNI = os.environ.get("UNI", "150")
 SZYBKO = os.environ.get("SZYBKO") == "1"
 BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
-H_ = {"DEV": 48, "SNP": 24, "FNL": 12, "M1": 12}
+H_ = {"DEV": 48, "SNP": 24, "FNL": 12, "ONE": 12}
 pln = lambda x: f"{x * 10:+,.0f}".replace(",", " ")
 rng = np.random.default_rng(3)
 
@@ -97,8 +97,8 @@ def main():
     for s_, mw, mx, lim_, r_, m1_ in zip(N1.sym, N1.ms_wej, N1.ms_wyj, N1.lim, N1.r, N1.m1):
         t1 = (mw - t0) / HMS; j = J[s_]; h0 = int(t1)
         if not (0 <= h0 < n - 13) or not M[h0, j]: continue
-        P.append(dict(sys="M1", j=j, t1=t1, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_))   # wynik dokladny z 1m
-    z.PRI["M1"] = 6
+        P.append(dict(sys="ONE", j=j, t1=t1, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_))   # wynik dokladny z 1m
+    z.PRI["ONE"] = 6
     # funding + kontrola losowa
     c = S["c"]
     for e in P:
@@ -136,9 +136,9 @@ def main():
     print("--- PORTFEL 20 x 5% (kazdy system sam, potem ZBR)", flush=True)
     for s in H_: linia(f"sam {s}", [s])
     linia("ZBR dzis (DEV+SNP+FNL)", ["DEV", "SNP", "FNL"])
-    linia("ZBR + M1 6%", ["DEV", "SNP", "FNL", "M1"])
+    linia("ZBR + ONE 6%", ["DEV", "SNP", "FNL", "ONE"])
     Pl = [dict(e, r1=e["los"], t2=None) for e in P if np.isfinite(e["los"])]
-    linia("LOSOWE: ZBR + M1", ["DEV", "SNP", "FNL", "M1"], Pl)
+    linia("LOSOWE: ZBR + ONE", ["DEV", "SNP", "FNL", "ONE"], Pl)
     print(f"(czas {time.time() - t_:.0f} s)")
 
 

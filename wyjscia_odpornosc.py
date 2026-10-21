@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MODEL PRZEDLUZAJACY — SPRAWDZIAN ODPORNOSCI (2026-10-20, "Tak sprawdźmy ten trop do końca").
 
-Kandydat z wyjscia_model.py cz. 3: zegar jak dzis (SNP 24 h, FNL/M1 12 h; DEV 48 h bez zmian), a w chwili czasu bazowego
+Kandydat z wyjscia_model.py cz. 3: zegar jak dzis (SNP 24 h, FNL/ONE 12 h; DEV 48 h bez zmian), a w chwili czasu bazowego
 model prognozuje, ile da dotrzymanie do 48 h; prognoza > prog -> trzymaj do 48 h. Najlepszy byl prog +1% (wybrany po fakcie
 z 4), progi skakaly. Trzy sprawdziany:
   1. PROG Z PRZESZLOSCI  przed kazdym oknem 45 dni wybor progu (albo "nie przedluzaj") po sumie okien wczesniejszych,
@@ -26,7 +26,7 @@ KOSZT, HMS = z.KOSZT, z.HMS
 SZYBKO = os.environ.get("SZYBKO") == "1"
 MAXH = 48
 PK = (6, 12, 18, 24, 30, 36, 42)
-BAZA_H = {"DEV": 48, "SNP": 24, "FNL": 12, "M1": 12}
+BAZA_H = {"DEV": 48, "SNP": 24, "FNL": 12, "ONE": 12}
 ZR = list(BAZA_H)
 BZ = dict(dzienny=0.08, dd=[(0.15, 0.5), (0.25, 0.25)])
 PROGI = (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0)
@@ -94,8 +94,8 @@ def swiat(zb, tylko=None):
         N1 = pd.read_parquet(os.path.join(TU, "nogi_1m.parquet"))
         g = N1[(N1.W == 5) & (N1.d == 0.06) & (N1.H == 12)]
         for s_, mw, lim_ in zip(g.sym, g.ms_wej, g.lim):
-            if s_ in J: P.append(dict(sys="M1", j=J[s_], t1=(mw - t0) / HMS, r1=0.0, w1=50.0, t2=None, ce1=lim_, m1=0.0))
-    z.PRI["M1"] = 6
+            if s_ in J: P.append(dict(sys="ONE", j=J[s_], t1=(mw - t0) / HMS, r1=0.0, w1=50.0, t2=None, ce1=lim_, m1=0.0))
+    z.PRI["ONE"] = 6
     POZ = []
     for e in P:
         fh = int(np.floor(e["t1"]))
@@ -219,7 +219,7 @@ def main():
     a0 = W98["okna"][4][0]
     print(f"=== MODEL PRZEDLUZAJACY — ODPORNOSC: 98 monet, {len(W98['POZ'])} pozycji, {len(X)} wierszy, poza proba od "
           f"{idx[a0]:%Y-%m-%d} (czas {time.time() - t_:.0f} s)", flush=True)
-    UNI = {"ZBR dzis": ["DEV", "SNP", "FNL"], "ZBR + M1": ["DEV", "SNP", "FNL", "M1"]}
+    UNI = {"ZBR dzis": ["DEV", "SNP", "FNL"], "ZBR + ONE": ["DEV", "SNP", "FNL", "ONE"]}
     PRED = {}
     for nm in (("obecny", "prosty") if SZYBKO else MODELE):
         print(f"\n--- MODEL {nm.upper()} (98 monet, WFV)", flush=True)
