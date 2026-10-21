@@ -34,7 +34,7 @@ def swiat():
     t_ = time.time()
     D = pd.read_parquet(os.path.join(TU, f"gb_1h_{GIELDA}.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
     os.environ["PROGI"] = "1"
-    MIES = R_.reguly(D)["wiek >= 24 m., top 150"]
+    MIES = R_.reguly(D)[f"wiek >= 24 m., top {os.environ.get('UNI_N', '150')}"]   # UNI_N=100: U100 (21.10)
     D = D[D.sym.isin(set().union(*MIES.values()))]
     if SZYBKO: D = D[D.timestamp >= "2025-06-01"]
     D["grana"] = True
