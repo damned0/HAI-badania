@@ -90,7 +90,7 @@ def _kontrakty(w, cv):
     return round(w / cv) * cv
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -113,7 +113,9 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     zrodlo (i odwrotnie) — wciaz najwyzej jedna pozycja danego zrodla na monete.
     ekstra (22.10, "wiecej miejsc tylko w krachu, za mniejsza stawke"): dict(E, m, usd, war=None) — gdy brak miejsca (max_poz) albo
     pieniedzy (pulap), noga 1 moze wejsc jako jedna z E dodatkowych pozycji ze stawka x m (dokladka tez x m), pulap dla niej
-    podniesiony o usd; war(noga, czas) -> False = bez dodatkowych miejsc w tej chwili."""
+    podniesiony o usd; war(noga, czas) -> False = bez dodatkowych miejsc w tej chwili.
+    slad (22.10, "czy dodatkowe miejsca wychodza ponad saldo"): lista, dopisywane (czas, zaangazowanie, saldo zrealizowane) po kazdym
+    otwarciu, dokladce i zamknieciu."""
     """wspolny portfel; proc = stawka nogi 1 zwyklej instancji w % salda startowego; od/do_ = okno w godzinach (wejscia w oknie)"""
     do_ = do_ or S["c"].shape[0]
     mn0 = proc / 100 * saldo0 / 50.0
@@ -138,6 +140,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
         while wyj and wyj[0][0] <= czas:
             _, k = heapq.heappop(wyj); v = otw.pop(k); real += v["pnl"]; zaang -= v["w"]; zaj_monety.pop(v["kl"], None); ek_n[0] -= v.get("ek", 0)
             zamk.append((v["wyj"], v["pnl"], v["sys"])); poz.append(v)
+            if slad is not None: slad.append((v["wyj"], zaang, saldo0 + real))
             if bezp:
                 d_ = int(v["wyj"] // 24)
                 if d_ != bz["dzien"]: bz["dzien"] = d_; bz["dpnl"] = 0.0; bz["seria"] = 0 if bezp.get("seria_h") is None else bz["seria"]
@@ -213,6 +216,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             otw[i] = dict(j=e["j"], sys=e["sys"], w=w, pnl=pnl, wyj=e["wyj"], t1=e["t1"], pl=e.get("pl1", e["t1"]), nogi=[(e["t1"], e["ce1"], w, lik)])
             otw[i].update(kl=kl, ek=int(jest_ek), mek=ekstra["m"] if jest_ek else 1.0); ek_n[0] += int(jest_ek)
             zaj_monety[kl] = i; zaang += w; heapq.heappush(wyj, (e["wyj"], i))
+            if slad is not None: slad.append((czas, zaang, saldo0 + real))
         else:
             v = otw.get(i)
             if v is None: continue
@@ -227,6 +231,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             lik = L > 1 and e["m2"] <= prog_lik
             v["pnl"] += (-w / L - w * KOSZT / 100) if lik else e["r2"] / 100 * w
             likw += lik; v["w"] += w; zaang += w; v["nogi"].append((e["t2"], e["ce2"], w, lik))
+            if slad is not None: slad.append((czas, zaang, saldo0 + real))
     while wyj:
         _, k = heapq.heappop(wyj); v = otw.pop(k); real += v["pnl"]; zamk.append((v["wyj"], v["pnl"], v["sys"])); poz.append(v)
     zamk.sort()
