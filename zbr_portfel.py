@@ -90,7 +90,7 @@ def _kontrakty(w, cv):
     return round(w / cv) * cv
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None, przerwa=None):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -115,7 +115,8 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     pieniedzy (pulap), noga 1 moze wejsc jako jedna z E dodatkowych pozycji ze stawka x m (dokladka tez x m), pulap dla niej
     podniesiony o usd; war(noga, czas) -> False = bez dodatkowych miejsc w tej chwili.
     slad (22.10, "czy dodatkowe miejsca wychodza ponad saldo"): lista, dopisywane (czas, zaangazowanie, saldo zrealizowane) po kazdym
-    otwarciu, dokladce i zamknieciu."""
+    otwarciu, dokladce i zamknieciu.
+    przerwa (22.10, DeepSeek "cooldown"): godziny po zamknieciu pozycji na monecie, w ktorych nie wchodzimy na nia ponownie."""
     """wspolny portfel; proc = stawka nogi 1 zwyklej instancji w % salda startowego; od/do_ = okno w godzinach (wejscia w oknie)"""
     do_ = do_ or S["c"].shape[0]
     mn0 = proc / 100 * saldo0 / 50.0
@@ -132,7 +133,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     # biezace saldo zrealizowane x L — przybywa / ubywa jednostek razem z saldem; pozycje i dokladki biora z jednej puli.
     pulap = (lambda s_: max(s_, 0) * L * pulap_mn) if (rosnie or pulap_saldo) else (lambda s_: min(s_, saldo0) * L * pulap_mn)
     _o = (lambda *a: odrz.append(a)) if odrz is not None else (lambda *a: None)
-    ek_n = [0]
+    ek_n = [0]; ost_wyj = {}
     otw = {}; zaj_monety = {}; real = 0.0; zaang = 0.0; zamk = []; poz = []; wyj = []; likw = 0
     hb = dict(hyb=0.0, szczyt=0.0, dok=0.0, blok=None, blokad=0, odrzut=0)
     bz = dict(dzien=-1, dpnl=0.0, seria=0, pauza_do=-1.0, szczyt=saldo0, ost7=[], odrzut=0, pauz=0)
@@ -141,6 +142,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             _, k = heapq.heappop(wyj); v = otw.pop(k); real += v["pnl"]; zaang -= v["w"]; zaj_monety.pop(v["kl"], None); ek_n[0] -= v.get("ek", 0)
             zamk.append((v["wyj"], v["pnl"], v["sys"])); poz.append(v)
             if slad is not None: slad.append((v["wyj"], zaang, saldo0 + real))
+            if przerwa: ost_wyj[v["j"]] = max(ost_wyj.get(v["j"], -1e9), v["wyj"])
             if bezp:
                 d_ = int(v["wyj"] // 24)
                 if d_ != bz["dzien"]: bz["dzien"] = d_; bz["dpnl"] = 0.0; bz["seria"] = 0 if bezp.get("seria_h") is None else bz["seria"]
@@ -183,6 +185,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
         if noga == 0:
             kl = (e["j"], e["sys"]) if obok and e["sys"] in obok else e["j"]
             if kl in zaj_monety: _o(czas, i, 0, "moneta", 0.0); continue
+            if przerwa and czas - ost_wyj.get(e["j"], -1e9) < przerwa: _o(czas, i, 0, "przerwa", 0.0); continue
             ek_mozna = bool(ekstra) and ek_n[0] < ekstra["E"] and (ekstra.get("war") is None or ekstra["war"](e, czas))
             jest_ek = False
             if max_poz and len(otw) >= max_poz:

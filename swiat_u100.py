@@ -104,8 +104,8 @@ def graj(Wd, P, ss, od=None, do_=None, **kw):
     S, idx, n = Wd["S"], Wd["idx"], Wd["n"]
     od = Wd["od"] if od is None else od; do_ = n if do_ is None else do_
     a = dict(max_poz=40, bezp=BZ, pulap_saldo=True, mnoz_t=Wd["krach"], hyb_blok=(30, 2) if "HYB" in ss else None)
-    proc = kw.pop("proc", 4.0); a.update(kw)
-    w = z.graj(P, S, idx, ss, 1000, proc, 1, False, od, do_, **a)
+    proc = kw.pop("proc", 4.0); rosnie = kw.pop("rosnie", False); a.update(kw)
+    w = z.graj(P, S, idx, ss, 1000, proc, 1, rosnie, od, do_, **a)
     tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
     ok = [(x, y) for x, y in Wd["okna"] if x >= od and y <= do_ + 24]
     o = [tx[(tx.pl >= x) & (tx.pl < y)].pnl.sum() for x, y in ok]
