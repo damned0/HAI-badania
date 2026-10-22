@@ -96,7 +96,7 @@ def zbuduj():
     print(f"=== SWIAT U100 (zasada na tamten dzien): gielda {GIELDA.upper()}, {idx[od]:%Y-%m-%d}..{idx[-1]:%Y-%m-%d}, "
           f"nog " + ", ".join(f"{s} {sum(e['sys'] == s for e in P)}" for s in SYS4 + ["HYB"]) +
           f"; okres HYB {idx[hyb_ok[0]]:%Y-%m-%d}..{idx[min(hyb_ok[1], n - 1)]:%Y-%m-%d} (czas {time.time() - t_:.0f} s)", flush=True)
-    return dict(P=P, S=S, idx=idx, n=n, od=od, Z_snp=Z, okna=okna, pol=pol, krach=krach, blok=bl, hyb_ok=hyb_ok, t_=t_)
+    return dict(P=P, S=S, idx=idx, n=n, od=od, Z_snp=Z, Zd=Zd, fund=fund, kol=kol, M=M, okna=okna, pol=pol, krach=krach, blok=bl, hyb_ok=hyb_ok, t_=t_)
 
 
 def graj(Wd, P, ss, od=None, do_=None, **kw):
