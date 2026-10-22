@@ -90,7 +90,7 @@ def _kontrakty(w, cv):
     return round(w / cv) * cv
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -105,6 +105,10 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     """kontrakt (20.10, "mapa od salda 300-2000"): tablica USDT kontraktu Gate na jednostke ceny per moneta (mnoznik / prefiks 1000);
     noga = zaokraglona do pelnych kontraktow (najblizej), 0 kontraktow -> noga pominieta (za mala jak na minimum gieldy); brak mnoznika -> bez zaokraglenia."""
     """mnoz_t (21.10, "sam sie umial ustawiac"): funkcja (noga, czas) -> mnoznik stawki nogi 1 i 2 (0 = noga pominieta)."""
+    """odrz (22.10, "jak czesto limit miejsc ograniczal wejscia"): lista, do ktorej trafia kazda odrzucona noga jako
+    (czas, i, noga, powod, w) — powod: moneta / miejsca / pulap / bezp (pauza) / hyb_blok / dozwol / wolne / mnoz0.
+    wolne (22.10, ZBR Priority): funkcja (noga, czas, otwartych, wolne_usdt) -> False = odrzuc nowa noge 1.
+    pulap_mn: mnoznik pulapu (np. 100 = bez ograniczenia pieniedzy, do pomiaru utraconych wejsc)."""
     """wspolny portfel; proc = stawka nogi 1 zwyklej instancji w % salda startowego; od/do_ = okno w godzinach (wejscia w oknie)"""
     do_ = do_ or S["c"].shape[0]
     mn0 = proc / 100 * saldo0 / 50.0
@@ -119,7 +123,8 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     # rosnaca -> pulap = biezace saldo x L (rosnie razem ze stawka). Wersja 1 miala pulap rosnacy zawsze = zawyzone o 60-90%.
     # pulap_saldo (20.10, "saldo 500 i co 50 albo do slotu albo dokladki"): stala jednostka (stawka sie NIE skaluje), a pulap =
     # biezace saldo zrealizowane x L — przybywa / ubywa jednostek razem z saldem; pozycje i dokladki biora z jednej puli.
-    pulap = (lambda s_: max(s_, 0) * L) if (rosnie or pulap_saldo) else (lambda s_: min(s_, saldo0) * L)
+    pulap = (lambda s_: max(s_, 0) * L * pulap_mn) if (rosnie or pulap_saldo) else (lambda s_: min(s_, saldo0) * L * pulap_mn)
+    _o = (lambda *a: odrz.append(a)) if odrz is not None else (lambda *a: None)
     otw = {}; zaj_monety = {}; real = 0.0; zaang = 0.0; zamk = []; poz = []; wyj = []; likw = 0
     hb = dict(hyb=0.0, szczyt=0.0, dok=0.0, blok=None, blokad=0, odrzut=0)
     bz = dict(dzien=-1, dpnl=0.0, seria=0, pauza_do=-1.0, szczyt=saldo0, ost7=[], odrzut=0, pauz=0)
@@ -160,15 +165,15 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             if int(czas // 24) != bz["dzien"] and bezp.get("seria_h") is None:
                 bz["seria"] = 0                     # reset dobowy licznika (risk.py), takze bez zamkniec tego dnia
             if noga == 0 and czas < bz["pauza_do"]:
-                bz["odrzut"] += 1; continue
+                bz["odrzut"] += 1; _o(czas, i, 0, "bezp", 0.0); continue
             if bezp.get("po_stracie") and bz["seria"] > 0 and int(czas // 24) == bz["dzien"]:
                 mn *= bezp["po_stracie"]
             spad = 1 - (saldo0 + real) / bz["szczyt"]
             for p_, m_ in sorted(bezp.get("dd", []), reverse=True):
                 if spad >= p_: mn *= m_; break
         if noga == 0:
-            if e["j"] in zaj_monety: continue
-            if max_poz and len(otw) >= max_poz: continue
+            if e["j"] in zaj_monety: _o(czas, i, 0, "moneta", 0.0); continue
+            if max_poz and len(otw) >= max_poz: _o(czas, i, 0, "miejsca", 0.0); continue
             if kwoty:
                 ile = {}
                 for v_ in otw.values(): ile[v_["sys"]] = ile.get(v_["sys"], 0) + 1
@@ -178,15 +183,17 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
                 else:
                     wolne_ogolne = max_poz - sum(max(ile.get(k_, 0), kwoty.get(k_, 0)) for k_ in set(ile) | set(kwoty))
                     if not (wl < r_ or wolne_ogolne > 0): continue
-            if dozwol is not None and not dozwol(e, czas, len(otw)): continue
-            if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; continue
+            if dozwol is not None and not dozwol(e, czas, len(otw)): _o(czas, i, 0, "dozwol", 0.0); continue
+            if e["sys"] == "HYB" and hb["blok"] is not None: hb["odrzut"] += 1; _o(czas, i, 0, "hyb_blok", 0.0); continue
+            if wolne is not None and not wolne(e, czas, len(otw), pulap(saldo) - zaang): _o(czas, i, 0, "wolne", 0.0); continue
             w = e["w1"] * mn
             if mnoz_t is not None: w *= mnoz_t(e, czas)
             if kontrakt is not None:
                 w0 = w; w = _kontrakty(w, kontrakt[e["j"]] * e["ce1"])
                 if w <= 0 and w0 > 0: hb["kmin"] = hb.get("kmin", 0) + 1
             # rezerwa_dok (20.10): ulamek pulapu trzymany WYLACZNIE na dokladki — pierwsze nogi wchodza do (1 - rezerwa) x pulap
-            if w <= 0 or zaang + w > pulap(saldo) * (1 - rezerwa_dok) + 1e-9: continue
+            if w <= 0: _o(czas, i, 0, "mnoz0", 0.0); continue
+            if zaang + w > pulap(saldo) * (1 - rezerwa_dok) + 1e-9: _o(czas, i, 0, "pulap", w); continue
             lik = L > 1 and e["m1"] <= prog_lik
             pnl = (-w / L - w * KOSZT / 100) if lik else e["r1"] / 100 * w
             likw += lik
@@ -202,7 +209,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             if kontrakt is not None:
                 w = _kontrakty(w, kontrakt[e["j"]] * e["ce2"])
                 if w <= 0: hb["kmin2"] = hb.get("kmin2", 0) + 1; continue
-            if zaang + w > pulap(saldo) + 1e-9: continue
+            if zaang + w > pulap(saldo) + 1e-9: _o(czas, i, 1, "pulap", w); continue
             lik = L > 1 and e["m2"] <= prog_lik
             v["pnl"] += (-w / L - w * KOSZT / 100) if lik else e["r2"] / 100 * w
             likw += lik; v["w"] += w; zaang += w; v["nogi"].append((e["t2"], e["ce2"], w, lik))
