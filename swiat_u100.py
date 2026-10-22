@@ -96,7 +96,7 @@ def zbuduj():
     print(f"=== SWIAT U100 (zasada na tamten dzien): gielda {GIELDA.upper()}, {idx[od]:%Y-%m-%d}..{idx[-1]:%Y-%m-%d}, "
           f"nog " + ", ".join(f"{s} {sum(e['sys'] == s for e in P)}" for s in SYS4 + ["HYB"]) +
           f"; okres HYB {idx[hyb_ok[0]]:%Y-%m-%d}..{idx[min(hyb_ok[1], n - 1)]:%Y-%m-%d} (czas {time.time() - t_:.0f} s)", flush=True)
-    return dict(P=P, S=S, idx=idx, n=n, od=od, okna=okna, pol=pol, krach=krach, blok=bl, hyb_ok=hyb_ok, t_=t_)
+    return dict(P=P, S=S, idx=idx, n=n, od=od, Z_snp=Z, okna=okna, pol=pol, krach=krach, blok=bl, hyb_ok=hyb_ok, t_=t_)
 
 
 def graj(Wd, P, ss, od=None, do_=None, **kw):
@@ -104,8 +104,8 @@ def graj(Wd, P, ss, od=None, do_=None, **kw):
     S, idx, n = Wd["S"], Wd["idx"], Wd["n"]
     od = Wd["od"] if od is None else od; do_ = n if do_ is None else do_
     a = dict(max_poz=40, bezp=BZ, pulap_saldo=True, mnoz_t=Wd["krach"], hyb_blok=(30, 2) if "HYB" in ss else None)
-    a.update(kw)
-    w = z.graj(P, S, idx, ss, 1000, 4.0, 1, False, od, do_, **a)
+    proc = kw.pop("proc", 4.0); a.update(kw)
+    w = z.graj(P, S, idx, ss, 1000, proc, 1, False, od, do_, **a)
     tx = pd.DataFrame(w["tx"], columns=["pl", "sys", "pnl"])
     ok = [(x, y) for x, y in Wd["okna"] if x >= od and y <= do_ + 24]
     o = [tx[(tx.pl >= x) & (tx.pl < y)].pnl.sum() for x, y in ok]
