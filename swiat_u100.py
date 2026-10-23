@@ -19,10 +19,10 @@ SYS4 = ["DEV", "SNP", "FNL", "ONE"]
 KRACH_ZR = ("FNL", "ONE")
 
 
-def zbuduj():
+def zbuduj(regula="wiek >= 24 m., top 100"):
     t_ = time.time()
     D = pd.read_parquet(os.path.join(TU, f"gb_1h_{GIELDA}.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
-    os.environ["PROGI"] = "1"; MIES = R_.reguly(D)["wiek >= 24 m., top 100"]
+    os.environ["PROGI"] = "1"; MIES = R_.reguly(D)[regula]
     D = D[D.sym.isin(set().union(*MIES.values()))]
     if SZYBKO: D = D[D.timestamp >= "2025-01-01"]
     D["grana"] = True
