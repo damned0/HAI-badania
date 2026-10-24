@@ -22,6 +22,8 @@ jobs:
       - run: set -o pipefail; GIELDA=${{ matrix.gielda }} python -W ignore ${{ matrix.skrypt }}.py | tee wynik_${{ matrix.skrypt }}_${{ matrix.gielda }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "wynik-${{ matrix.skrypt }}-${{ matrix.gielda }}", path: |
+        with:
+          name: "wynik-${{ matrix.skrypt }}-${{ matrix.gielda }}"
+          path: |
             wynik_*.txt
-            fabryka_*.csv }
+            fabryka_*.csv
