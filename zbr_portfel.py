@@ -148,11 +148,14 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
             if przerwa: ost_wyj[v["j"]] = max(ost_wyj.get(v["j"], -1e9), v["wyj"])
             if bezp:
                 d_ = int(v["wyj"] // 24)
-                if d_ != bz["dzien"]: bz["dzien"] = d_; bz["dpnl"] = 0.0; bz["seria"] = 0 if bezp.get("seria_h") is None else bz["seria"]
+                if d_ != bz["dzien"]:
+                    bz["dzien"] = d_; bz["dpnl"] = 0.0; bz["seria"] = 0 if bezp.get("seria_h") is None else bz["seria"]
+                    bz["sd"] = saldo0 + real - v["pnl"] + (zew(v["wyj"]) if zew else 0.0)   # saldo z poczatku doby (jak ZBR live)
                 bz["dpnl"] += v["pnl"]; bz["seria"] = bz["seria"] + 1 if v["pnl"] < 0 else 0
                 bz["szczyt"] = max(bz["szczyt"], saldo0 + real)
                 bz["ost7"].append((v["wyj"], v["pnl"])); bz["ost7"] = [x for x in bz["ost7"] if x[0] > v["wyj"] - 168]
-                if bezp.get("dzienny") and bz["dpnl"] <= -bezp["dzienny"] * saldo0:
+                # rosnie=True (24.10): prog od salda z poczatku doby jak w ZBR live; stala stawka zostaje od salda startowego (stare wyniki)
+                if bezp.get("dzienny") and bz["dpnl"] <= -bezp["dzienny"] * (bz.get("sd", saldo0) if rosnie else saldo0):
                     bz["pauza_do"] = max(bz["pauza_do"], (d_ + 1) * 24.0)
                 if bezp.get("seria") and bz["seria"] >= bezp["seria"]:
                     h_ = bezp.get("seria_h"); nowa = (d_ + 1) * 24.0 if h_ is None else v["wyj"] + h_
