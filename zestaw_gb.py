@@ -27,7 +27,7 @@ OUT = os.path.join(TU, "gb_out")
 BB = "https://data.binance.vision/data/futures/um"
 S3 = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?delimiter=/&prefix="
 GG = "https://download.gatedata.org/futures_usdt"
-OD, DO = "2023-01", "2026-09"
+OD, DO = os.environ.get("ZESTAW_OD", "2023-01"), os.environ.get("ZESTAW_DO", "2026-09")   # 24.10: ZESTAW_OD=2020-01 ZESTAW_DO=2022-12 = lata krachow
 MIES = [f"{d:%Y-%m}" for d in pd.date_range(OD + "-01", DO + "-01", freq="MS")]
 SZYBKO = os.environ.get("SZYBKO") == "1"
 KOSZT = 0.0885

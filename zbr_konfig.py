@@ -96,8 +96,8 @@ def main():
     K = {"C   (dzis)": ([(SYS4, 1.0)], False), "C+T (glowny 80 + trend 20)": ([(SYS4, 0.8)], True),
          "K   (glowny 80 + SNP 20)": ([(["DEV", "FNL", "ONE"], 0.8), (["SNP"], 0.2)], False),
          "K+T (glowny 60 + SNP 20 + trend 20)": ([(["DEV", "FNL", "ONE"], 0.6), (["SNP"], 0.2)], True)}
-    for krok in (None, 100, 200, 500):
-        print(f"\n########## {'STALA STAWKA (jak dzis)' if krok is None else f'STAWKA ROSNIE CO {krok} USDT SALDA'}", flush=True)
+    for krok in [None if k == "0" else int(k) for k in os.environ.get("KROKI", "0,100,200,500").split(",")]:
+        print(f"\n########## [{os.environ.get('ZBR_REGULA', 'wiek >= 24 m., top 100')}] {'STALA STAWKA (jak dzis)' if krok is None else f'STAWKA ROSNIE CO {krok} USDT SALDA'}", flush=True)
         for nz, (ks, tr_) in K.items():
             raport(nz, *konfig(ks, krok, tr_))
     print(f"(czas {time.time() - Wd['t_']:.0f} s)")

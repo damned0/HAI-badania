@@ -19,7 +19,7 @@ SYS4 = ["DEV", "SNP", "FNL", "ONE"]
 KRACH_ZR = ("FNL", "ONE")
 
 
-def zbuduj(regula="wiek >= 24 m., top 100"):
+def zbuduj(regula=os.environ.get("ZBR_REGULA", "wiek >= 24 m., top 100")):
     t_ = time.time()
     D = pd.read_parquet(os.path.join(TU, f"gb_1h_{GIELDA}.parquet")); D["timestamp"] = pd.to_datetime(D.timestamp)
     os.environ["PROGI"] = "1"; MIES = R_.reguly(D)[regula]
@@ -84,6 +84,7 @@ def zbuduj(regula="wiek >= 24 m., top 100"):
         e["r1"] -= fund(e["j"], e["t1"], e["wyj"])
         if e.get("t2") is not None: e["r2"] -= fund(e["j"], e["t2"], e["wyj"])
     od = 320 if not SZYBKO else 30
+    if os.environ.get("OCENA_OD"): od = max(od, int(idx.searchsorted(pd.Timestamp(os.environ["OCENA_OD"]))))   # 24.10 zestaw 2020-22
     P = [e for e in P if e["t1"] >= od]
     for i, e in enumerate(P): e["i"] = i
     pol = int(idx.searchsorted(pd.Timestamp("2024-11-15")))
