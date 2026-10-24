@@ -43,7 +43,7 @@ def main():
     A["min24"] = Lw.rolling(24, min_periods=20).min().to_numpy()
     A["min7d"] = Lw.rolling(168, min_periods=150).min().to_numpy()
     A["pasmo48"] = (C.rolling(48, min_periods=40).mean() - 2 * C.rolling(48, min_periods=40).std()).to_numpy()
-    A["okragly"] = c.copy()
+    A["okragly"] = c.copy(); A["okragly_los"] = c.copy()          # kontrola: ta sama procedura na cenie przemnozonej losowo (ten sam rozklad glebokosci, bez okraglosci)
     pc = S["pc"]; sp24 = S["sp24"]
     # ---------- zajetosc ZBR
     zaj = np.zeros((n + 2, J), dtype=bool); start = np.zeros((n + 2, J), dtype=bool)
@@ -56,9 +56,11 @@ def main():
     print(f"decyzji {len(T)}, monet {J}, ZBR nog {len(P)}; trening do {idx[t26 - 1]:%Y-%m-%d} ({dni_tr:.0f} dni)", flush=True)
     t_ = time.time()
     for an in A:
-        for d in ((0.02, 0.04, 0.06, 0.08) if an == "okragly" else (0.0, 0.02, 0.04, 0.06)):
-            if an == "okragly":
-                x = c[T] * (1 - d); mag = 10 ** (np.floor(np.log10(np.where(x > 0, x, np.nan))) - 1); L0 = np.floor(x / mag) * mag
+        for d in ((0.02, 0.04, 0.06, 0.08) if an.startswith("okragly") else (0.0, 0.02, 0.04, 0.06)):
+            if an.startswith("okragly"):
+                x = c[T] * (1 - d)
+                u = np.exp(np.random.default_rng(int(d * 1000)).uniform(0, np.log(10), x.shape)) if an == "okragly_los" else 1.0
+                xu = x * u; mag = 10 ** (np.floor(np.log10(np.where(xu > 0, xu, np.nan))) - 1); L0 = np.floor(xu / mag) * mag / u
             else:
                 L0 = A[an][T] * (1 - d)
             L0 = np.where(M[T] & np.isfinite(L0) & (L0 > 0) & (L0 < c[T]), L0, np.nan)   # limit musi byc pod cena
@@ -104,6 +106,11 @@ def main():
     print(f"KWALIFIKUJE SIE (trening): {len(kwal)} z {len(W)}")
     kol_ = ["nz", "n", "nowe", "n_nowe_tr", "sr_wsz_tr", "sr_nowe_tr", "wr_nowe_tr", "r2023", "r2024", "r2025", "r2026", "n2026", "dokl"]
     print(kwal[kol_].head(25).round(3).to_string(index=False))
+    pa = W[W.nz.str.startswith("okragly ")].copy(); pa["los"] = pa.nz.str.replace("okragly ", "okragly_los ", regex=False)
+    pa = pa.merge(W[["nz", "sr_nowe_tr", "r2026", "dokl", "n"]].rename(columns=lambda k: k + "_L"), left_on="los", right_on="nz_L")
+    print("\nOKRAGLE vs FALSZYWE OKRAGLE (ta sama glebokosc): srednia nowych nog trening / 2026 / dokl / n")
+    print(pa[["nz", "sr_nowe_tr", "sr_nowe_tr_L", "r2026", "r2026_L", "dokl", "dokl_L", "n", "n_L"]].round(3).to_string(index=False))
+    kwal = kwal[~kwal.nz.str.startswith("okragly_los")]
     print("\nNAJLEPSZE 10 bez wymogu lat (dla orientacji):"); print(W.sort_values("dokl", ascending=False)[kol_].head(10).round(3).to_string(index=False))
     # ---------- portfel
     z.PRI["NOW"] = 7
@@ -116,11 +123,13 @@ def main():
               f"spadek {w['dd_ch'] - w0['dd_ch']:+5.1f}{d_}\n      lata USDT vs C: " + ", ".join(f"{y} {v_:+.0f}" for y, v_ in dy.items())
               + f"   <<< 2026 (POZA WYBOREM) {dy.get(2026, 0):+.0f} USDT", flush=True)
     print(f"\n  wariant | {U.NAGL}\n  {'C = ZBR dzis':<36} | {U.linia(w0)}", flush=True)
+    MID = (idx.year * 12 + idx.month).to_numpy(); MID = MID - MID.min()
+    MS = {m: int(np.argmax(MID == m)) for m in np.unique(MID)}; ME = {m: int(len(MID) - 1 - np.argmax(MID[::-1] == m)) for m in np.unique(MID)}
     def nogi_now(nz, losowo=False):
         js, fs, exs, lims, rs = NOGI[nz]; out = []
         for j, f, e_, li, r in zip(js, fs, exs, lims, rs):
             if losowo:
-                H = e_ - f; m0 = idx[f].to_period("M"); lo_, hi_ = int(idx.searchsorted(m0.start_time)), int(idx.searchsorted(m0.end_time)) - 1
+                H = e_ - f; lo_, hi_ = MS[MID[f]], ME[MID[f]]
                 f = int(rr.integers(max(lo_, od), max(min(hi_, n - H - 2), max(lo_, od) + 1))); e_ = f + H
                 if e_ >= n or not (np.isfinite(c[f, j]) and np.isfinite(c[e_, j])): continue
                 li = c[f, j]; r = (c[e_, j] / li - 1) * 100 - KOSZT - (FRc[min(e_ + 1, n), j] - FRc[f, j])
