@@ -90,7 +90,7 @@ def _kontrakty(w, cv):
     return round(w / cv) * cv
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None, przerwa=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None, przerwa=None, krok=50, zew=None):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -117,6 +117,9 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     slad (22.10, "czy dodatkowe miejsca wychodza ponad saldo"): lista, dopisywane (czas, zaangazowanie, saldo zrealizowane) po kazdym
     otwarciu, dokladce i zamknieciu.
     przerwa (22.10, DeepSeek "cooldown"): godziny po zamknieciu pozycji na monecie, w ktorych nie wchodzimy na nia ponownie."""
+    """krok (24.10, "co 100$ zwiekszaj ekspozycje"): przy rosnie=True stawka rosnie skokowo co krok USDT salda (domyslnie 50 jak dotad).
+    zew (24.10, jedno saldo z kilkoma koszykami): funkcja czas -> zrealizowany wynik USDT POZOSTALYCH koszykow tego samego konta;
+    dodawany do salda przy liczeniu stawki (rosnie) i pulapu, zeby koszyk skalowal sie od salda calego konta."""
     """wspolny portfel; proc = stawka nogi 1 zwyklej instancji w % salda startowego; od/do_ = okno w godzinach (wejscia w oknie)"""
     do_ = do_ or S["c"].shape[0]
     mn0 = proc / 100 * saldo0 / 50.0
@@ -169,8 +172,8 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
                     if hb["blok"] and hb["dok"] - hb["blok"][0] >= hb["blok"][1]:
                         hb["blok"] = None; hb["szczyt"] = hb["hyb"]
         e = P[i]
-        saldo = saldo0 + real
-        mn = mn0 * ((1 + skala * (np.floor(max(saldo, 0) / 50) * 50 / saldo0 - 1)) if rosnie else 1.0)
+        saldo = saldo0 + real + (zew(czas) if zew else 0.0)
+        mn = mn0 * ((1 + skala * (np.floor(max(saldo, 0) / krok) * krok / saldo0 - 1)) if rosnie else 1.0)
         prog_lik = -(100.0 / L - 0.5)
         if bezp:
             if int(czas // 24) != bz["dzien"] and bezp.get("seria_h") is None:
