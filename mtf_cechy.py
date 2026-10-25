@@ -85,23 +85,25 @@ def main():
         CI[e["i"]] = ci
     print(f"  cechy policzone dla {len(C_)} z {len(P)} nog", flush=True)
     pol_h = Wd["pol"]
-    print("\n################ OPIS: sredni wynik nogi 1 (% netto) wg kubelka; [polowa 1 / polowa 2]; N")
-    for cech in ("ssl", "pdp", "kz", "prof"):
-        print(f"--- {cech}")
-        for zr in SYS4 + ["HYB", "wszystkie"]:
-            rows = [(C_[e["i"]][cech], e["r1"], e["t1"] < pol_h) for e in P if e["i"] in C_ and (zr == "wszystkie" or e["sys"] == zr)]
-            if not rows: continue
-            D = pd.DataFrame(rows, columns=["k", "r", "p1"])
-            s = " | ".join(f"{k}: {g.r.mean():+5.2f} [{g[g.p1].r.mean():+5.2f}/{g[~g.p1].r.mean():+5.2f}] WR {(g.r > 0).mean():4.0%} N {len(g)}"
-                           for k, g in D.groupby("k"))
-            print(f"  {zr:<9} {s}", flush=True)
-    print("--- CISD po wejsciu: wynik nogi gdy CISD do W h / brak")
-    for W in (1, 3, 6):
-        for zr in SYS4 + ["HYB"]:
-            x = [(CI[e["i"]] is not None and CI[e["i"]] <= W, e["r1"]) for e in P if e["i"] in CI and e["sys"] == zr]
-            if not x: continue
-            D = pd.DataFrame(x, columns=["ci", "r"])
-            print(f"  W {W} h {zr:<4} CISD: {D[D.ci].r.mean():+5.2f} (N {D.ci.sum()}, WR {(D[D.ci].r > 0).mean():4.0%}) | brak: {D[~D.ci].r.mean():+5.2f} (N {(~D.ci).sum()}, WR {(D[~D.ci].r > 0).mean():4.0%})", flush=True)
+    SLADY = os.environ.get("TRYB") == "slady"      # 25.10 "Policz": tylko dwa slady + filtr, bez opisu
+    if not SLADY:
+     print("\n################ OPIS: sredni wynik nogi 1(% netto) wg kubelka; [polowa 1 / polowa 2]; N")
+     for cech in ("ssl", "pdp", "kz", "prof"):
+         print(f"--- {cech}")
+         for zr in SYS4 + ["HYB", "wszystkie"]:
+             rows = [(C_[e["i"]][cech], e["r1"], e["t1"] < pol_h) for e in P if e["i"] in C_ and (zr == "wszystkie" or e["sys"] == zr)]
+             if not rows: continue
+             D = pd.DataFrame(rows, columns=["k", "r", "p1"])
+             s = " | ".join(f"{k}: {g.r.mean():+5.2f} [{g[g.p1].r.mean():+5.2f}/{g[~g.p1].r.mean():+5.2f}] WR {(g.r > 0).mean():4.0%} N {len(g)}"
+                            for k, g in D.groupby("k"))
+             print(f"  {zr:<9} {s}", flush=True)
+     print("--- CISD po wejsciu: wynik nogi gdy CISD do W h / brak")
+     for W in (1, 3, 6):
+         for zr in SYS4 + ["HYB"]:
+             x = [(CI[e["i"]] is not None and CI[e["i"]] <= W, e["r1"]) for e in P if e["i"] in CI and e["sys"] == zr]
+             if not x: continue
+             D = pd.DataFrame(x, columns=["ci", "r"])
+             print(f"  W {W} h {zr:<4} CISD: {D[D.ci].r.mean():+5.2f} (N {D.ci.sum()}, WR {(D[D.ci].r > 0).mean():4.0%}) | brak: {D[~D.ci].r.mean():+5.2f} (N {(~D.ci).sum()}, WR {(D[~D.ci].r > 0).mean():4.0%})", flush=True)
     # ---------------- portfel
     mies = {e["i"]: (e["sys"], idx[min(int(e["t1"]), n - 1)].strftime("%Y-%m")) for e in P}
     def losowo(zb):
@@ -120,6 +122,34 @@ def main():
               f"spadek {w['dd_ch'] - w0['dd_ch']:+5.1f}{d}\n      lata USDT vs C: " + ", ".join(f"{y} {v:+.0f}" for y, v in (yy(w) - yy(w0)).items()), flush=True)
     print(f"\n  wariant | {U.NAGL}\n  {'C = ZBR dzis':<44} | {U.linia(w0)}", flush=True)
     mn = lambda zb, m: (lambda e, czas: kr(e, czas) * (m if e["i"] in zb else 1.0))
+    if SLADY:
+        zz = lambda f_: {e["i"] for e in P if e["i"] in C_ and f_(e, C_[e["i"]])}
+        Z = {"DEV pon-wt": zz(lambda e, v: e["sys"] == "DEV" and v["prof"] == "pon-wt"),
+             "DEV weekend": zz(lambda e, v: e["sys"] == "DEV" and v["prof"] == "weekend"),
+             "FNL+ONE w KZ": zz(lambda e, v: e["sys"] in ("FNL", "ONE") and v["kz"] == "KZ"),
+             "nic nie zebrane": zz(lambda e, v: v["ssl"] == "zadne")}
+        def mn2(sets):           # sets: lista (zbior, mnoznik)
+            def f_(e, czas):
+                m = kr(e, czas)
+                for zb_, mm in sets:
+                    if e["i"] in zb_: m *= mm
+                return m
+            return f_
+        WAR = [("DEV pon-wt x1,5", [("DEV pon-wt", 1.5)]), ("DEV pon-wt x2", [("DEV pon-wt", 2.0)]),
+               ("DEV weekend x0", [("DEV weekend", 0.0)]), ("DEV weekend x0,5", [("DEV weekend", 0.5)]),
+               ("FNL+ONE w KZ x1,5", [("FNL+ONE w KZ", 1.5)]), ("FNL+ONE w KZ x2", [("FNL+ONE w KZ", 2.0)]),
+               ("nic nie zebrane x0", [("nic nie zebrane", 0.0)]), ("nic nie zebrane x0,5", [("nic nie zebrane", 0.5)]),
+               ("RAZEM: DEV pon-wt x1,5 + FNL/ONE KZ x1,5 + nic x0", [("DEV pon-wt", 1.5), ("FNL+ONE w KZ", 1.5), ("nic nie zebrane", 0.0)]),
+               ("RAZEM bez filtra: DEV pon-wt x1,5 + FNL/ONE KZ x1,5", [("DEV pon-wt", 1.5), ("FNL+ONE w KZ", 1.5)])]
+        for k_, v_ in Z.items(): print(f"  {k_}: {len(v_)} nog ({len(v_) / len(P):.1%})", flush=True)
+        print("\n################ DWA SLADY + FILTR (kontrola: te same odsetki losowo w kazdym (zrodlo, miesiac), 5x)")
+        for nz, sets in WAR:
+            w = U.graj(Wd, P, SYS4, mnoz_t=mn2([(Z[k_], m_) for k_, m_ in sets]), **EK)
+            kon = [U.graj(Wd, P, SYS4, mnoz_t=mn2([(losowo(Z[k_]), m_) for k_, m_ in sets]), **EK) for _ in range(5)]
+            wiersz(nz, w, kon)
+        for pr in (4.2, 4.4):
+            wiersz(f"ODNIESIENIE: stawka {pr}% wszystkim", U.graj(Wd, P, SYS4, proc=pr, **EK))
+        print(f"(czas {time.time() - Wd['t_']:.0f} s)"); return
     print("\n################ PORTFEL: wyciecie kubelka (x0) / wieksza stawka (x1,5)")
     for cech in ("ssl", "pdp", "kz", "prof"):
         for kub in sorted({v[cech] for v in C_.values()}):
