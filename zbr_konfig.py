@@ -16,6 +16,7 @@ import swiat_u100 as U
 m5, z = U.m5, U.z
 SYS4 = U.SYS4; KOSZT, HMS, B = z.KOSZT, z.HMS, m5.B
 EK = dict(ekstra=dict(E=40, m=0.25, usd=0.0))
+PRZED_GRA = None   # 25.10 wyjscia_be.py: funkcja (P, Wd) -> P, zmienia nogi po dokladce FNL, przed portfelem
 
 
 def main():
@@ -34,6 +35,7 @@ def main():
                         k = int(np.argmax(ok)); t2 = min(((b0 + a + k + 1) * B - t0) / HMS, e["wyj"] - 1e-6)
                         e = dict(e, t2=t2, r2=(wy / lim2 - 1) * 100 - KOSZT - fund(e["j"], t2, e["wyj"]), w2=100.0, ce2=lim2, m2=e["m1"])
         Q.append(e)
+    if PRZED_GRA is not None: Q = PRZED_GRA(Q, Wd)
     P = [dict(e, i=i) for i, e in enumerate(Q)]
     lat = (n - od) / 24 / 365
     print(f"  dane od {idx[0]}, ocena od {idx[od]} do {idx[n - 1]} ({lat:.2f} lat)", flush=True)
@@ -69,7 +71,7 @@ def main():
     def konfig(ks, krok, z_trendem):
         ut = z_trendem if isinstance(z_trendem, float) else 0.2
         """ks: lista (systemy, udzial); krok None = stala stawka. Zwraca godzinowa krzywa zrealizowanego wyniku konta + tx."""
-        kz = [np.zeros(n) for _ in ks]; kt = np.zeros(n); txs = [None] * len(ks)
+        kz = [np.zeros(n) for _ in ks]; kt = np.zeros(n); txs = [None] * len(ks); ko = [np.zeros(n) for _ in ks]
         for it in range(3 if (krok or z_trendem) else 1):
             razem = sum(kz) + kt
             for q, (ss, u) in enumerate(ks):
@@ -77,28 +79,32 @@ def main():
                 zf = (lambda cz_, inne=inne: inne[min(int(cz_), n - 1)]) if krok else None
                 kw = dict(EK, proc=4.0 * u, pulap_mn=u, zew=zf)
                 if krok: kw.update(rosnie=True, krok=krok)
-                w = U.graj(Wd, P, ss, **kw); txs[q] = w["txdf"]; kz[q] = kum(w["txdf"])
+                w = U.graj(Wd, P, ss, **kw); txs[q] = w["txdf"]; kz[q] = kum(w["txdf"]); ko[q] = w.get("otwarte", np.zeros(n))
             if z_trendem:
                 razem = sum(kz)
                 if krok: kt = trend(lambda g: max(np.floor((1000 + razem[g] + kt[g]) / krok) * krok, 0), ut)
                 else: kt = trend(lambda g: 1000.0, ut)
-        return sum(kz) + kt, txs, kt
+        return sum(kz) + kt, txs, kt, sum(ko)
 
-    def raport(nz, krz, txs, kt):
+    def raport(nz, krz, txs, kt, otw=None):
         sal = 1000 + krz[od:]; d_ = pd.Series(sal, index=idx[od:n]).resample("1D").last()
         dd = (d_ / d_.cummax() - 1).min() * 100
+        kh = 1000 + (krz + (otw if otw is not None else 0.0))[od:]; dd_o = (kh / np.maximum.accumulate(kh) - 1).min() * 100   # 25.10 z wycena otwartych
         mies = d_.resample("ME").last(); mp = (mies / mies.shift(1).fillna(1000) - 1) * 100
         rok = (sal[-1] / 1000) ** (1 / lat) * 100 - 100
         yy = d_.resample("YE").last(); yp = (yy / yy.shift(1).fillna(1000) - 1) * 100
         tx = pd.concat([t for t in txs if t is not None]); wr = (tx.pnl > 0).mean() * 100; txpd = len(tx) / (lat * 365)
         print(f"  {nz:<38} | saldo {sal[-1]:8.0f} | rocznie {rok:+6.1f}% | spadek {dd:6.1f}% | najg. mies {mp.min():+6.1f}% | mies. na plus {(mp > 0).mean() * 100:3.0f}% "
-              f"| WR {wr:4.1f}% TxPD {txpd:4.2f} | trend {kt[-1]:+7.0f} | lata " + " ".join(f"{i_.year}:{v:+.0f}%" for i_, v in yp.items()), flush=True)
+              f"| z otwartymi {dd_o:6.1f}% | WR {wr:4.1f}% TxPD {txpd:4.2f} | trend {kt[-1]:+7.0f} | lata " + " ".join(f"{i_.year}:{v:+.0f}%" for i_, v in yp.items()) +
+              "".join(f" | {m_}: {mp[mp.index.strftime('%Y-%m') == m_].iloc[0]:+.1f}%" for m_ in os.environ.get("MIES_EXTRA", "").split(",")
+                      if m_ and (mp.index.strftime('%Y-%m') == m_).any()), flush=True)
 
     K = {"C   (dzis)": ([(SYS4, 1.0)], False), "C+T (glowny 80 + trend 20)": ([(SYS4, 0.8)], True),
          "K   (glowny 80 + SNP 20)": ([(["DEV", "FNL", "ONE"], 0.8), (["SNP"], 0.2)], False),
          "K+T (glowny 60 + SNP 20 + trend 20)": ([(["DEV", "FNL", "ONE"], 0.6), (["SNP"], 0.2)], True),
          "C+T10 (glowny 90 + trend 10)": ([(SYS4, 0.9)], 0.1),          # 25.10 "No przelicz": trend 10% (po 5%)
          "K+T10 (glowny 70 + SNP 20 + trend 10)": ([(["DEV", "FNL", "ONE"], 0.7), (["SNP"], 0.2)], 0.1)}
+    if os.environ.get("KONFIGI"): K = {k: v for k, v in K.items() if k.split()[0] in os.environ["KONFIGI"].split(",")}
     for krok in [None if k == "0" else int(k) for k in os.environ.get("KROKI", "0,100,200,500").split(",")]:
         print(f"\n########## [{os.environ.get('ZBR_REGULA', 'wiek >= 24 m., top 100')}] {'STALA STAWKA (jak dzis)' if krok is None else f'STAWKA ROSNIE CO {krok} USDT SALDA'}", flush=True)
         for nz, (ks, tr_) in K.items():

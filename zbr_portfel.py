@@ -273,7 +273,7 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
     return dict(rok=a.sum() / dni * 365.25, cagr=((kon / saldo0) ** (365.25 / dni) - 1) * 100 if kon > 0 else -100,
                 kon=kon, txpd=len(a) / dni, tr=(a > 0).mean(), pf=a[a > 0].sum() / max(1e-9, -a[a < 0].sum()),
                 dd_r=((kap_r - szc) / szc).min() * 100, dd_ch=dd_ch, g10=dz.sort_values().iloc[:10].sum(), likw=likw,
-                lata=lata, udz=udz, hb=hb, bz=bz, tx=[(v["pl"], v["sys"], v["pnl"]) for v in poz])
+                lata=lata, udz=udz, hb=hb, bz=bz, tx=[(v["pl"], v["sys"], v["pnl"]) for v in poz], otwarte=nz)
 
 
 def opis(w, saldo0):
