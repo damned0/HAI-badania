@@ -119,7 +119,7 @@ def main():
     os.environ.setdefault("KROKI", "200"); os.environ.setdefault("KONFIGI", "K+T10"); os.environ.setdefault("MIES_EXTRA", "2025-10,2022-06,2022-11")
     if os.environ.get("WARIANTY") == "stop":   # 25.10 "trzymaly do 48h ... i ustaw bezpiecznik sl"
         W = [("baza", 0.0, 0, None, None), ("A", 0.0, 48, None, None)]
-        W += [(t, 0.0, h, None, x) for x in (20, 25, 30, 35, 40, 50) for t, h in (("baza", 0), ("A", 48))]
+        W += [(t, 0.0, h, None, x) for x in [int(v) for v in os.environ.get("STOPY", "20,25,30,35,40,50").split(",")] for t, h in (("baza", 0), ("A", 48))]
         for tryb, p, h, z_, x in W:
             print(f"\n================ WARIANT {tryb} prog {p:+.1f}% H {h if h else 'czas zrodla'} stop {('-' + str(x) + '%') if x else 'brak'}", flush=True)
             ZK.PRZED_GRA = wariant(tryb, p, h, z_, x)
