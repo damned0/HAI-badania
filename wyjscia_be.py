@@ -27,10 +27,10 @@ def zbuduj_raz():
     return _W["w"]
 
 
-def wariant(tryb, prog=0.0, H=48, ziarno=None):
+def wariant(tryb, prog=0.0, H=48, ziarno=None, stop=None):
     def hak(Q, Wd):
         S, fund, n = Wd["S"], Wd["fund"], Wd["n"]
-        cz = S["cz"]; rng = np.random.default_rng(ziarno) if ziarno is not None else None
+        cz, lo = S["cz"], S["l"]; rng = np.random.default_rng(ziarno) if ziarno is not None else None
 
         def wycena(e, g, z_noga2):
             p = cz[g - 1, e["j"]]
@@ -77,26 +77,54 @@ def wariant(tryb, prog=0.0, H=48, ziarno=None):
                     g = min(int(np.floor(kon)), n); w = wycena(e, g, n2)
                     if w is not None: d = zamknij(e, g, w[1], w[2], n2)
                 R.append(d if d is not None else e)
-        nogi(R, f"{tryb} prog {prog:+.1f}% H {H}" + (f" ziarno {ziarno}" if ziarno is not None else ""))
+        R = [dodaj_stop(e, lo, n, fund) if e["sys"] in ZR else e for e in R]
+        nogi(R, f"{tryb} prog {prog:+.1f}% H {H}" + (f" ziarno {ziarno}" if ziarno is not None else "") + (f" stop -{stop}%" if stop else ""))
         return R
+
+    def dodaj_stop(e, lo, n, fund):
+        """25.10 bezpiecznik: low godziny <= ce1 x (1 - stop) -> wyjscie po cenie stopu - 0,5% poslizgu, od godziny po wypelnieniu.
+        Bez stopu tylko zapis najglebszego zjazdu (mae, wzgledem ceny 1. nogi) do statystyk."""
+        j, a, b = e["j"], int(np.ceil(e["t1"])), min(int(np.ceil(e["wyj"])), n)
+        okno = lo[a:b, j] / e["ce1"] - 1 if b > a else np.array([])
+        mae = float(np.nanmin(okno)) * 100 if len(okno) and np.isfinite(okno).any() else 0.0
+        if not stop: return dict(e, mae=mae)
+        pod = np.flatnonzero(okno <= -stop / 100)
+        if not len(pod): return dict(e, mae=mae)
+        g = a + int(pod[0]); cena = e["ce1"] * (1 - stop / 100) * 0.995
+        n2 = e.get("t2") is not None and e["t2"] <= g + 1
+        d = dict(e, wyj=float(g + 1), r1=(cena / e["ce1"] - 1) * 100 - KOSZT - fund(j, e["t1"], g + 1), stop=True, mae=mae)
+        if n2: d["r2"] = (cena / e["ce2"] - 1) * 100 - KOSZT - fund(j, e["t2"], g + 1)
+        else: d["t2"] = None
+        return d
     return hak
 
 
 def nogi(R, nz):
-    print(f"  -- nogi [{nz}]: zrodlo | n | sr. wynik % | trafnosc | ogon 1% | sr. czas h | stratne po czasie zrodla / wrocily do progu", flush=True)
+    print(f"  -- nogi [{nz}]: zrodlo | n | sr. wynik % | trafnosc | ogon 1% | sr. czas h | stratne po czasie zrodla / wrocily do progu | stop | zjazd zyskownych p95/p99/p99,5/min | zjazd stratnych p50/p90", flush=True)
     for s in ZR:
         E = [e for e in R if e["sys"] == s]
         if not E: continue
         r = np.array([(e["r1"] * e["w1"] + (e["r2"] * e["w2"] if e.get("t2") is not None else 0)) /
                       (e["w1"] + (e["w2"] if e.get("t2") is not None else 0)) for e in E])
         cz = np.array([e["wyj"] - e["t1"] for e in E]); sb = sum(bool(e.get("strata_baza")) for e in E); wr = sum(bool(e.get("wrocila")) for e in E)
+        mae = np.array([e.get("mae", np.nan) for e in E]); zy = mae[(r > 0) & np.isfinite(mae)]; st_ = mae[(r <= 0) & np.isfinite(mae)]
+        q = lambda x, p: np.percentile(x, p) if len(x) else float("nan")
         print(f"     {s:<4} | {len(E):5d} | {r.mean():+6.2f} | {(r > 0).mean():5.1%} | {np.percentile(r, 1):+7.2f} | {cz.mean():5.1f} | "
-              f"{sb} / {wr}" + (f" ({wr / sb:.0%})" if sb else ""), flush=True)
+              f"{sb} / {wr}" + (f" ({wr / sb:.0%})" if sb else "") + f" | {sum(bool(e.get('stop')) for e in E)} | "
+              f"{q(zy, 5):+6.1f} / {q(zy, 1):+6.1f} / {q(zy, 0.5):+6.1f} / {(zy.min() if len(zy) else float('nan')):+6.1f} | {q(st_, 50):+6.1f} / {q(st_, 10):+6.1f}", flush=True)
 
 
 def main():
     U.zbuduj = zbuduj_raz
     os.environ.setdefault("KROKI", "200"); os.environ.setdefault("KONFIGI", "K+T10"); os.environ.setdefault("MIES_EXTRA", "2025-10,2022-06,2022-11")
+    if os.environ.get("WARIANTY") == "stop":   # 25.10 "trzymaly do 48h ... i ustaw bezpiecznik sl"
+        W = [("baza", 0.0, 0, None, None), ("A", 0.0, 48, None, None)]
+        W += [(t, 0.0, h, None, x) for x in (20, 25, 30, 35, 40, 50) for t, h in (("baza", 0), ("A", 48))]
+        for tryb, p, h, z_, x in W:
+            print(f"\n================ WARIANT {tryb} prog {p:+.1f}% H {h if h else 'czas zrodla'} stop {('-' + str(x) + '%') if x else 'brak'}", flush=True)
+            ZK.PRZED_GRA = wariant(tryb, p, h, z_, x)
+            ZK.main()
+        return
     W = [("baza", 0.0, 0, None)]
     W += [("A", p, h, None) for h in (24, 48, 72) for p in (0.0, 0.5, 1.0)]
     W += [("Asztywno", 0.0, h, None) for h in (24, 48, 72)]
