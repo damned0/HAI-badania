@@ -46,7 +46,7 @@ def main():
         cz = np.array([c[g - 1, j] for g in dni]); sma = pd.Series(cz).rolling(50).mean().to_numpy()
         TR[j] = (cz, cz > sma)                              # sygnal znany na koncu doby d, pozycja na dobe d+1
 
-    def trend(sal):   # sal(czas) -> saldo konta do wielkosci; zwraca tablice godzinowa skumulowanego wyniku trendu (USDT)
+    def trend(sal, u=0.2):   # sal(czas) -> saldo konta do wielkosci; zwraca tablice godzinowa skumulowanego wyniku trendu (USDT)
         pn = np.zeros(n)
         for j, (cz, sg) in TR.items():
             poz = 0.0
@@ -54,7 +54,7 @@ def main():
                 g0, g1 = dni[d], dni[d + 1]
                 if g0 < od: continue
                 chce = bool(sg[d])
-                if chce and poz == 0.0: poz = 0.10 * sal(g0); pn[g0] -= poz * KOSZT / 100
+                if chce and poz == 0.0: poz = u / 2 * sal(g0); pn[g0] -= poz * KOSZT / 100
                 elif not chce and poz > 0.0: pn[g0] -= poz * KOSZT / 100; poz = 0.0
                 if poz > 0.0:
                     r_ = cz[d + 1] / cz[d] - 1 - fund(j, g0, g1) / 100
@@ -67,6 +67,7 @@ def main():
         return np.cumsum(a)
 
     def konfig(ks, krok, z_trendem):
+        ut = z_trendem if isinstance(z_trendem, float) else 0.2
         """ks: lista (systemy, udzial); krok None = stala stawka. Zwraca godzinowa krzywa zrealizowanego wyniku konta + tx."""
         kz = [np.zeros(n) for _ in ks]; kt = np.zeros(n); txs = [None] * len(ks)
         for it in range(3 if (krok or z_trendem) else 1):
@@ -79,8 +80,8 @@ def main():
                 w = U.graj(Wd, P, ss, **kw); txs[q] = w["txdf"]; kz[q] = kum(w["txdf"])
             if z_trendem:
                 razem = sum(kz)
-                if krok: kt = trend(lambda g: max(np.floor((1000 + razem[g] + kt[g]) / krok) * krok, 0))
-                else: kt = trend(lambda g: 1000.0)
+                if krok: kt = trend(lambda g: max(np.floor((1000 + razem[g] + kt[g]) / krok) * krok, 0), ut)
+                else: kt = trend(lambda g: 1000.0, ut)
         return sum(kz) + kt, txs, kt
 
     def raport(nz, krz, txs, kt):
@@ -90,12 +91,14 @@ def main():
         rok = (sal[-1] / 1000) ** (1 / lat) * 100 - 100
         yy = d_.resample("YE").last(); yp = (yy / yy.shift(1).fillna(1000) - 1) * 100
         tx = pd.concat([t for t in txs if t is not None]); wr = (tx.pnl > 0).mean() * 100; txpd = len(tx) / (lat * 365)
-        print(f"  {nz:<34} | saldo {sal[-1]:8.0f} | rocznie {rok:+6.1f}% | spadek {dd:6.1f}% | najg. mies {mp.min():+6.1f}% | mies. na plus {(mp > 0).mean() * 100:3.0f}% "
+        print(f"  {nz:<38} | saldo {sal[-1]:8.0f} | rocznie {rok:+6.1f}% | spadek {dd:6.1f}% | najg. mies {mp.min():+6.1f}% | mies. na plus {(mp > 0).mean() * 100:3.0f}% "
               f"| WR {wr:4.1f}% TxPD {txpd:4.2f} | trend {kt[-1]:+7.0f} | lata " + " ".join(f"{i_.year}:{v:+.0f}%" for i_, v in yp.items()), flush=True)
 
     K = {"C   (dzis)": ([(SYS4, 1.0)], False), "C+T (glowny 80 + trend 20)": ([(SYS4, 0.8)], True),
          "K   (glowny 80 + SNP 20)": ([(["DEV", "FNL", "ONE"], 0.8), (["SNP"], 0.2)], False),
-         "K+T (glowny 60 + SNP 20 + trend 20)": ([(["DEV", "FNL", "ONE"], 0.6), (["SNP"], 0.2)], True)}
+         "K+T (glowny 60 + SNP 20 + trend 20)": ([(["DEV", "FNL", "ONE"], 0.6), (["SNP"], 0.2)], True),
+         "C+T10 (glowny 90 + trend 10)": ([(SYS4, 0.9)], 0.1),          # 25.10 "No przelicz": trend 10% (po 5%)
+         "K+T10 (glowny 70 + SNP 20 + trend 10)": ([(["DEV", "FNL", "ONE"], 0.7), (["SNP"], 0.2)], 0.1)}
     for krok in [None if k == "0" else int(k) for k in os.environ.get("KROKI", "0,100,200,500").split(",")]:
         print(f"\n########## [{os.environ.get('ZBR_REGULA', 'wiek >= 24 m., top 100')}] {'STALA STAWKA (jak dzis)' if krok is None else f'STAWKA ROSNIE CO {krok} USDT SALDA'}", flush=True)
         for nz, (ks, tr_) in K.items():
