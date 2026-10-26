@@ -94,9 +94,9 @@ def main():
         mies = d_.resample("ME").last(); mp = (mies / mies.shift(1).fillna(1000) - 1) * 100
         rok = (sal[-1] / 1000) ** (1 / lat) * 100 - 100
         yy = d_.resample("YE").last(); yp = (yy / yy.shift(1).fillna(1000) - 1) * 100
-        tx = pd.concat([t for t in txs if t is not None]); wr = (tx.pnl > 0).mean() * 100; txpd = len(tx) / (lat * 365)
+        tx = pd.concat([t for t in txs if t is not None]); wr = (tx.pnl > 0).mean() * 100; txpd = len(tx) / (lat * 365); pf = tx.pnl[tx.pnl > 0].sum() / max(-tx.pnl[tx.pnl < 0].sum(), 1e-9)
         print(f"  {nz:<38} | saldo {sal[-1]:8.0f} | rocznie {rok:+6.1f}% | spadek {dd:6.1f}% | najg. mies {mp.min():+6.1f}% | mies. na plus {(mp > 0).mean() * 100:3.0f}% "
-              f"| z otwartymi {dd_o:6.1f}% | WR {wr:4.1f}% TxPD {txpd:4.2f} | trend {kt[-1]:+7.0f} | lata " + " ".join(f"{i_.year}:{v:+.0f}%" for i_, v in yp.items()) +
+              f"| z otwartymi {dd_o:6.1f}% | WR {wr:4.1f}% PF {pf:5.2f} TxPD {txpd:4.2f} | trend {kt[-1]:+7.0f} | lata " + " ".join(f"{i_.year}:{v:+.0f}%" for i_, v in yp.items()) +
               "".join(f" | {m_}: {mp[mp.index.strftime('%Y-%m') == m_].iloc[0]:+.1f}%" for m_ in os.environ.get("MIES_EXTRA", "").split(",")
                       if m_ and (mp.index.strftime('%Y-%m') == m_).any()), flush=True)
 
