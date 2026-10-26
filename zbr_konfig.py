@@ -16,6 +16,7 @@ import swiat_u100 as U
 m5, z = U.m5, U.z
 SYS4 = U.SYS4; KOSZT, HMS, B = z.KOSZT, z.HMS, m5.B
 EK = dict(ekstra=dict(E=40, m=0.25, usd=0.0))
+GRAJ_EXTRA = {}    # 26.10 zapas_krach.py: dodatkowe argumenty z.graj (rezerwa_dok, rezerwa_gdy)
 PRZED_GRA = None   # 25.10 wyjscia_be.py: funkcja (P, Wd) -> P, zmienia nogi po dokladce FNL, przed portfelem
 
 
@@ -77,7 +78,7 @@ def main():
             for q, (ss, u) in enumerate(ks):
                 inne = razem - kz[q]
                 zf = (lambda cz_, inne=inne: inne[min(int(cz_), n - 1)]) if krok else None
-                kw = dict(EK, proc=4.0 * u, pulap_mn=u, zew=zf)
+                kw = dict(EK, proc=4.0 * u, pulap_mn=u, zew=zf, **GRAJ_EXTRA)
                 if krok: kw.update(rosnie=True, krok=krok)
                 w = U.graj(Wd, P, ss, **kw); txs[q] = w["txdf"]; kz[q] = kum(w["txdf"]); ko[q] = w.get("otwarte", np.zeros(n))
             if z_trendem:

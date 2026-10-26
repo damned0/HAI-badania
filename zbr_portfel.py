@@ -90,7 +90,7 @@ def _kontrakty(w, cv):
     return round(w / cv) * cv
 
 
-def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None, przerwa=None, krok=50, zew=None):
+def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=None, hyb_blok=None, skala=1.0, bezp=None, dozwol=None, kwoty=None, kwoty_twarde=False, pulap_saldo=False, rezerwa_dok=0.0, kontrakt=None, mnoz_t=None, odrz=None, wolne=None, pulap_mn=1.0, obok=None, ekstra=None, slad=None, przerwa=None, krok=50, zew=None, rezerwa_gdy=None):
     """kwoty (19.10, "dzielic sloty na instancje"): {zrodlo: zarezerwowane miejsca}. Miekkie: zrodlo zawsze moze zajac
     swoje zarezerwowane miejsce, a wolne ponad sumy rezerwacji bierze kto pierwszy. Twarde: najwyzej swoja kwota."""
     """bezp (19.10, bezpieczniki): dict, wszystkie klucze opcjonalne, kwoty jako ulamek salda STARTOWEGO:
@@ -216,9 +216,10 @@ def graj(P, S, idx, systemy, saldo0, proc, L, rosnie, od=320, do_=None, max_poz=
                 if w <= 0 and w0 > 0: hb["kmin"] = hb.get("kmin", 0) + 1
             # rezerwa_dok (20.10): ulamek pulapu trzymany WYLACZNIE na dokladki — pierwsze nogi wchodza do (1 - rezerwa) x pulap
             if w <= 0: _o(czas, i, 0, "mnoz0", 0.0); continue
-            if not jest_ek and ek_mozna and zaang + w > pulap(saldo) * (1 - rezerwa_dok) + 1e-9: jest_ek = True
+            rez = 0.0 if (rezerwa_gdy is not None and rezerwa_gdy(e, czas)) else rezerwa_dok   # 26.10 zapas na krach: kto moze siegnac po rezerwe
+            if not jest_ek and ek_mozna and zaang + w > pulap(saldo) * (1 - rez) + 1e-9: jest_ek = True
             if jest_ek: w *= ekstra["m"]
-            if zaang + w > pulap(saldo) * (1 - rezerwa_dok) + (ekstra["usd"] if jest_ek else 0.0) + 1e-9: _o(czas, i, 0, "pulap", w); continue
+            if zaang + w > pulap(saldo) * (1 - rez) + (ekstra["usd"] if jest_ek else 0.0) + 1e-9: _o(czas, i, 0, "pulap", w); continue
             lik = L > 1 and e["m1"] <= prog_lik
             pnl = (-w / L - w * KOSZT / 100) if lik else e["r1"] / 100 * w
             likw += lik
