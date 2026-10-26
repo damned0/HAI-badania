@@ -9,6 +9,7 @@ Silnik (sygnal F+S, ranga rozstepu >= 40%, 3 nowe/godz., jedno zlecenie na monet
 sloty 20, pulap 1000, 25 USDT na pozycje, koszt maker 0,0885) = kopia z podmiana_warunkow.py.
 Wszystko PLASKO — zadnego mnoznika.
 """
+import os
 import numpy as np, pandas as pd
 
 KOSZT, HZ, PROG_ATR, WAZNE, K = 0.0885, 24, 0.40, 24, 3
@@ -35,6 +36,9 @@ def warunki(g):
     vz = (V - V.rolling(168).mean()) / V.rolling(168).std()
     mn24 = L.rolling(24).min().shift(1)
     swd = ((L < mn24) & (C > mn24)).rolling(3, min_periods=1).max().shift(1).fillna(0) > 0
+    if os.environ.get("WARUNKI_LIVE") == "1":   # 26.10 audyt: silnik live liczy na tablicy z biezaca (1-minutowa) swieca na koncu ->
+        swd = ((L < mn24) & (C > mn24)).rolling(3, min_periods=1).max().fillna(0) > 0     # zmiecenie z t, t-1, t-2 (nie t-1..t-3)
+        vz = vz * 0.0                                                                       # wolumen z 1 minuty: z > 1 prawie nigdy
     poz4 = ((rsi < 40).astype(int) + (C < kud).astype(int) + (tk <= kj).astype(int) + (vz > 1.0).astype(int))
     return pd.DataFrame({"timestamp": g.timestamp.values, "c": C.values, "h": H.values, "l": L.values,
                          "atr": atr.values, "atrp": (atr / C * 100).values,
