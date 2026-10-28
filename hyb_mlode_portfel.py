@@ -50,7 +50,7 @@ def main():
     Wy = U.zbuduj(regula="_mlode"); iy, J, M = Wy["idx"], {s: j for j, s in enumerate(Wy["kol"])}, Wy["M"]
     ro_ = pd.DataFrame(Wy["S"]["h"] - Wy["S"]["l"]).rolling(14, min_periods=10).mean().to_numpy()
     B = HM.H[HM.H.hyb_pct >= HM.PROG]; ti = iy.get_indexer(pd.to_datetime(B._t))
-    for w1 in (25.0, 50.0):
+    for w1 in [float(x) for x in os.environ.get("KOSZYK_STAWKI", "25,50,100").split(",")]:
         N = []
         for s, t in zip(B.symbol, ti):
             j = J.get(s)
@@ -67,6 +67,7 @@ def main():
         print(f"     korelacja miesieczna z glownym {kor:+.2f}", flush=True)
         for u in UDZ:
             opis(f"LACZNIE glowny {1 - u:.0%} + koszyk {u:.0%}", Dm.mul(1 - u).add(Dy.mul(u), fill_value=0), dni, lat)
+        opis("NA WOLNYM KAPITALE: glowny 100% + koszyk obok", Dm.add(Dy, fill_value=0), dni, lat)   # 28.10: ZBR i tak stoi z gotowka poza krachami
 
 
 if __name__ == "__main__":
