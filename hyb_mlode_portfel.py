@@ -59,7 +59,7 @@ def main():
             if x is None: continue
             N.append(dict(sys="HYB", j=j, t1=t + 1.0, wyj=x[1], r1=x[0], ce1=x[2], w1=w1, t2=None, m1=x[3], i=len(N)))
         od_y, do_y = int(iy.searchsorted(t0)), int(iy.searchsorted(t1))
-        gy = U.graj(Wy, N, ["HYB"], od=od_y, do_=do_y, ekstra=None, rezerwa_dok=0.0)
+        gy = U.graj(Wy, N, ["HYB"], od=od_y, do_=do_y, ekstra=None, rezerwa_dok=0.0, hyb_blok=None)   # 28.10: blokada HYB czeka na zysk doktryn — w osobnym koszyku nigdy by sie nie zdjela
         Dy = dzienny(gy, Wy)
         print(f"\n--- KOSZYK hybryda mlode rynkowo, stawka {w1 / 50:.1f} jednostki (nog {len(N)}):", flush=True)
         my = opis("koszyk sam (saldo 1000)", Dy, dni, lat, gy["txdf"])
