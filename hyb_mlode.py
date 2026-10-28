@@ -19,7 +19,7 @@ PROG = float(os.environ.get("HYB_PROG", "0.9913"))
 H = pd.read_parquet(os.path.join(U.TU, "hyb_pct_LXCpERH.parquet"))
 
 
-def noga(Wd, j, t, gleb, ro_):
+def noga(Wd, j, t, gleb, ro_, pelna=False):
     S, n, fund = Wd["S"], Wd["n"], Wd["fund"]; c, h, l = S["c"], S["h"], S["l"]
     if t < 15 or t + 26 >= n: return None
     e_, ro = c[t, j], ro_[t, j]
@@ -36,7 +36,8 @@ def noga(Wd, j, t, gleb, ro_):
             if h[f + kk, j] >= tp: wy = tp; break
     if wy is None: wy = c[f + 6, j]; kk = 6
     if not np.isfinite(wy): return None
-    return (wy / lim - 1) * 100 - KOSZT - fund(j, f + 0.5, f + kk + 1.0)
+    r = (wy / lim - 1) * 100 - KOSZT - fund(j, f + 0.5, f + kk + 1.0)
+    return (r, f + kk + 1.0, lim, (sl / lim - 1) * 100) if pelna else r
 
 
 def opis(nz, R):
