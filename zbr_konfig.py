@@ -105,7 +105,8 @@ def main():
          "K+T (glowny 60 + SNP 20 + trend 20)": ([(["DEV", "FNL", "ONE"], 0.6), (["SNP"], 0.2)], True),
          "C+T10 (glowny 90 + trend 10)": ([(SYS4, 0.9)], 0.1),          # 25.10 "No przelicz": trend 10% (po 5%)
          "K+T10 (glowny 70 + SNP 20 + trend 10)": ([(["DEV", "FNL", "ONE"], 0.7), (["SNP"], 0.2)], 0.1),
-         "KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live)": ([(["DEV", "FNL", "ONE", "HYB"], 0.7), (["SNP"], 0.2)], 0.1)}
+         "KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live)": ([(["DEV", "FNL", "ONE", "HYB"], 0.7), (["SNP"], 0.2)], 0.1),
+         "KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym)": ([(["DEV", "FNL", "ONE", "HYB", "HYM"], 0.7), (["SNP"], 0.2)], 0.1)}   # 28.10 hyb_optym.py
     if os.environ.get("KONFIGI"): K = {k: v for k, v in K.items() if k.split()[0] in os.environ["KONFIGI"].split(",")}
     for krok in [None if k == "0" else int(k) for k in os.environ.get("KROKI", "0,100,200,500").split(",")]:
         print(f"\n########## [{os.environ.get('ZBR_REGULA', 'wiek >= 24 m., top 100')}] {'STALA STAWKA (jak dzis)' if krok is None else f'STAWKA ROSNIE CO {krok} USDT SALDA'}", flush=True)
