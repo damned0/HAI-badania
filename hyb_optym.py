@@ -20,6 +20,9 @@ H = pd.read_parquet(os.path.join(U.TU, "hyb_pct_LXCpERH.parquet"))
 L_ = pd.read_csv(os.path.join(U.TU, "gb_lista.csv")); PIERWSZY = dict(zip(L_.sym, L_.pierwszy))
 STAWKI = [float(x) for x in os.environ.get("HYM_STAWKI", "0.5,1,1.5,2").split(",")]
 TOPN = int(os.environ.get("HYM_TOP", "5"))
+_l = lambda k, d, f=float: [f(x) for x in os.environ.get(k, d).split(",")]   # 29.10 siatka z env (dociagniecie za krawedz 2,0 / 12 h)
+SIATKA = (_l("HYM_PROGI", "0.98,0.99,0.9913,0.995"), _l("HYM_K", "1,1.5,2"), _l("HYM_CZASY", "3,6,12", int), _l("HYM_GLEB", "0,0.25,0.5"), _l("HYM_WIEK", "0,6", int))
+KRACH = [bool(int(x)) for x in os.environ.get("HYM_KRACH", "0,1").split(",")]
 _ORIG = R_.reguly; ZB = {}; _ZB = U.zbuduj
 
 
@@ -74,7 +77,7 @@ def main():
     print(f"\n######## ETAP 1: nogi HYM (mlode, okres sygnalow {H._t.min()}..{H._t.max()}) [{U.GIELDA}]", flush=True)
     print("  prog | cel/stop | czas h | wejscie | wiek min | nog | trafnosc | sr. % | PF | 2025: nog / sr. % | 2026: nog / sr. %", flush=True)
     W = []
-    for prog, k, czas, gleb, wm in itertools.product((0.98, 0.99, 0.9913, 0.995), (1.0, 1.5, 2.0), (3, 6, 12), (0.0, 0.25, 0.5), (0, 6)):
+    for prog, k, czas, gleb, wm in itertools.product(*SIATKA):
         N = [e for e in nogi_hym(Wd, prog, k, czas, gleb, wm) if e["t1"] >= od]
         if len(N) < 100: continue
         r = np.array([e["r1"] for e in N]); y = rok[np.array([int(e["t1"]) for e in N])]
@@ -85,7 +88,7 @@ def main():
     T = pd.DataFrame(W); T["ocena"] = np.minimum(T.a, T.b) * T.n
     top = T[(T.a > 0) & (T.b > 0)].sort_values("ocena", ascending=False).head(TOPN)
     print("\n  TOP (dodatnie w 2025 i 2026, ranking min(sr. 2025, sr. 2026) x nog):\n" + top.to_string(index=False), flush=True)
-    ust = [("LIVE LAB/LIV", dict(prog=0.9913, k=1.5, czas=6, gleb=0.0, wm=0))] + [(f"TOP{i + 1}", dict(prog=v.prog, k=v.k, czas=int(v.czas), gleb=v.gleb, wm=int(v.wm))) for i, v in enumerate(top.itertuples())]
+    ust = [("LIVE LAB/LIV", dict(prog=0.9913, k=1.5, czas=6, gleb=0.0, wm=0)), ("NAJLEPSZE 28.10", dict(prog=0.9913, k=2.0, czas=12, gleb=0.0, wm=0))] + [(f"TOP{i + 1}", dict(prog=v.prog, k=v.k, czas=int(v.czas), gleb=v.gleb, wm=int(v.wm))) for i, v in enumerate(top.itertuples())]
     print(f"\n######## ETAP 2: portfel jednego konta [{U.GIELDA}]", flush=True)
     os.environ.setdefault("KROKI", "200"); os.environ.setdefault("MIES_EXTRA", "2025-10"); ZK.GRAJ_EXTRA = dict(rezerwa_dok=0.3)
     u100 = ZB["u100"]; mies = idx.strftime("%Y-%m"); kol = Wd["kol"]
@@ -96,7 +99,7 @@ def main():
     for nz, p in ust:
         for st in STAWKI:
             N = [e for e in nogi_hym(Wd, p["prog"], p["k"], p["czas"], p["gleb"], p["wm"], 50.0 * st) if e["t1"] >= od]
-            for krach in (False, True):
+            for krach in KRACH:
                 U.KRACH_ZR = kr0 + ("HYM",) if krach else kr0
                 print(f"\n================ HYM {nz} {p} | stawka {st} jedn. | pauza w krachu {'tak' if krach else 'nie'} | nog {len(N)}", flush=True)
                 ZK.PRZED_GRA = lambda Q, Wd_, N=N: tylko_u(Q) + N

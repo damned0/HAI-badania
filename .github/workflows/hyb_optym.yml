@@ -9,7 +9,7 @@ jobs:
       fail-fast: false
       matrix:
         gielda: [binance, gate]
-        stawka: ["0.5", "1", "1.5", "2"]
+        stawka: ["1", "1.5"]
         wariant:
           - { nz: lata2023, tag: zestaw-gb-20102026, od: "" }
     steps:
@@ -25,7 +25,7 @@ jobs:
           mkdir -p tary && cd tary && gh release download ${{ matrix.wariant.tag }} --pattern "${K}_*.tar" --clobber
           for t in ${K}_*.tar; do tar -xf $t -C $SP && rm $t; done
           mv $SP/$K/* $SP/m5/ && ls $SP/m5 | wc -l
-      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} OCENA_OD=${{ matrix.wariant.od }} HYM_STAWKI=${{ matrix.stawka }} python -W ignore hyb_optym.py | tee wynik_hyb_optym_${{ matrix.gielda }}_st${{ matrix.stawka }}.txt
+      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} OCENA_OD=${{ matrix.wariant.od }} HYM_STAWKI=${{ matrix.stawka }} HYM_PROGI=0.99,0.9913,0.995 HYM_K=2,2.5,3,4 HYM_CZASY=12,24,48 HYM_GLEB=0 HYM_WIEK=0 HYM_KRACH=0 python -W ignore hyb_optym.py | tee wynik_hyb_optym_${{ matrix.gielda }}_st${{ matrix.stawka }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "wynik-hyb-optym-${{ matrix.gielda }}-st${{ matrix.stawka }}", path: "wynik_*.txt" }
