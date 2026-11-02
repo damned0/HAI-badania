@@ -39,7 +39,7 @@ def dane():
     return idx, kol, h, l, c, ro, B
 
 
-def graj(D, k_sl, dzw, blok):
+def graj(D, k_sl, dzw, blok, gleb=0.0, czas=CZAS, k_tp=K_TP):
     idx, kol, h, l, c, ro, B = D
     n = len(idx); otw = {}; zakaz = {}; T = []
     gr = {t: g for t, g in B.groupby("t")}
@@ -52,7 +52,7 @@ def graj(D, k_sl, dzw, blok):
             wy = None
             if lo <= p["dol"]: wy = (p["dol"], "LIK" if p["lik"] else "SL")
             elif hi >= p["tp"]: wy = (p["tp"], "TP")
-            elif t >= p["t0"] + CZAS: wy = (c[t, j], "CZAS")
+            elif t >= p["t0"] + czas: wy = (c[t, j], "CZAS")
             if wy is None: continue
             r = wy[0] / p["e"] - 1 - KOSZT
             if wy[1] == "LIK": r = -1.0 / dzw
@@ -66,9 +66,15 @@ def graj(D, k_sl, dzw, blok):
             if j in otw or zakaz.get(j, -1) > t: continue
             e, r_ = c[t, j] * 1.0005, ro[t, j]
             if not (np.isfinite(e) and np.isfinite(r_) and r_ > 0): continue
+            t0 = t
+            if gleb > 0:                                      # limit gleb x rozst. pod zamknieciem, wazny 1 swiece
+                if t + 1 >= n: continue
+                e = c[t, j] - gleb * r_; o_ = max(0.0005, 0.01 * (r_ / c[t, j]) / 0.16)
+                if not (l[t + 1, j] <= e * (1 - o_)): continue
+                t0 = t + 1
             liq = e * (1 - (1.0 / dzw - MM))
             sl = e - k_sl * r_ if k_sl else -np.inf
-            otw[j] = dict(t0=t, e=e, tp=e + K_TP * r_, dol=max(sl, liq), lik=liq >= sl)
+            otw[j] = dict(t0=t0, e=e, tp=e + k_tp * r_, dol=max(sl, liq), lik=liq >= sl)
     return pd.DataFrame(T, columns=["t", "sym", "pnl", "wyj"])
 
 
@@ -95,5 +101,15 @@ def main():
             opis(f"{nz}, blokada {blok}", graj(D, k_sl, dzw, blok))
 
 
+def ulepsz():
+    D = dane()
+    print("\n=== ULEPSZENIA: wejscie (rynkowo / limit 0,5 / 1,0 rozst.) x cel x czas, bez stopu dzw. 5 i ze stopem 1,5 (blokada jak dzis)")
+    for gleb in (0.0, 0.5, 1.0):
+        for k_tp in (1.5, 2.0, 3.0):
+            for czas in (6, 12, 24):
+                for k_sl in (K_SL0, None):
+                    opis(f"wej {gleb:.1f} cel {k_tp} {czas:2d}h {'stop 1,5' if k_sl else 'bez stopu'}", graj(D, k_sl, 5, "sl", gleb, czas, k_tp))
+
+
 if __name__ == "__main__":
-    main()
+    ulepsz() if os.environ.get("LAB_ULEPSZ") else main()
