@@ -1,0 +1,37 @@
+name: hyb_cechy
+on: { workflow_dispatch: }
+jobs:
+  wfv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: { wariant: [baza, K, P, H, KPH] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "scikit-learn>=1.5" "lightgbm>=4.5" "xgboost>=2.1" "catboost>=1.2" "joblib>=1.4" "scipy>=1.14"
+      - name: zbior i nowe cechy
+        run: |
+          gh release download zbior-hybryda-12102026 --repo damned0/HAI-badania --pattern 'hybryda_1.5_1.5_6_od2023.parquet'
+          gh release download cechy-hyb-02112026 --repo damned0/HAI-badania --pattern 'cechy_nowe.parquet'
+          python hyb_cechy_wfv.py hybryda_1.5_1.5_6_od2023.parquet cechy_nowe.parquet zbior_n.parquet
+          rm hybryda_1.5_1.5_6_od2023.parquet cechy_nowe.parquet
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: WFV 12x45 + embargo 7
+        run: |
+          set -o pipefail
+          mkdir -p wy
+          python wfv_hybrydy.py --przygotowany zbior_n.parquet --katalog wy --etykieta "1.5,1.5,6,L" \
+            --okna 12 --dni 45 --embargo 7 --procesy 3 --wiersze 600000 --tx 7.5 --bez-silnika \
+            --cechy-plik cechy_${{ matrix.wariant }}.txt --zapisz-sygnaly "LXC+ERH|srednia" | tee wynik_${{ matrix.wariant }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wynik-${{ matrix.wariant }}
+          path: |
+            wynik_${{ matrix.wariant }}.txt
+            wy/hybrydy.csv
+            wy/cechy_okien.json
+            wy/sygnaly_*.parquet
