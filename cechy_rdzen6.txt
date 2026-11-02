@@ -1,0 +1,6 @@
+x_roc_24
+r_atr_zscore_20
+funding_change_24h
+btc_beta_72h
+r_range_compression
+atr_pct

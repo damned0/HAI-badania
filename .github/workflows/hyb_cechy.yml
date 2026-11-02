@@ -4,6 +4,7 @@ on:
     inputs:
       warianty: { default: '["baza","K","P","H","KPH"]' }
       procesy: { default: "3" }
+      ile: { default: "10" }
 jobs:
   wfv:
     runs-on: ubuntu-latest
@@ -28,7 +29,7 @@ jobs:
           set -o pipefail
           mkdir -p wy
           python wfv_hybrydy.py --przygotowany zbior_n.parquet --katalog wy --etykieta "1.5,1.5,6,L" \
-            --okna 12 --dni 45 --embargo 7 --procesy ${{ inputs.procesy }} --wiersze 600000 --tx 7.5 --bez-silnika \
+            --okna 12 --dni 45 --embargo 7 --procesy ${{ inputs.procesy }} --ile ${{ inputs.ile }} --wiersze 600000 --tx 7.5 --bez-silnika \
             --cechy-plik cechy_${{ matrix.wariant }}.txt --zapisz-sygnaly "LXC+ERH|srednia" | tee wynik_${{ matrix.wariant }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
