@@ -15,7 +15,14 @@ Swiaty (env SWIAT): u100 = ZBR jak live na U100 "na tamten dzien" 2023-01..2026-
 PROG USTALONY PRZED POMIAREM: C albo D przechodzi, gdy wobec B ma lepszy wynik (suma transakcji) ORAZ lepsza trafnosc na OBU gieldach
 i w OBU polowach okresu (swiat u100), nie poglebia spadku (zrealizowanego ani z otwartymi) i bije kontrole losowa L. Swiat mlode = potwierdzenie.
 Uproszczenia (wszystkie w strone "lepiej niz na zywo", jednakowe dla B/C/D): brak strat minutowego spoznienia (zmierzone 19.10),
-budzet liczony per koszyk (bez lacznego limitu konta), dokladki nie rezerwuja, czekajacy w strefie wazny do ucieczki ceny (nie 180 minut)."""
+budzet liczony per koszyk (bez lacznego limitu konta), dokladki nie rezerwuja, czekajacy w strefie wazny do ucieczki ceny (nie 180 minut).
+
+RUNDA 2 (10.11 wieczor, "wymysl cos co nie obniza TxPD i podnosi WR"): w B (jak live) w swiecie mlode ZBR odrzuca z braku pieniedzy
+~400 wejsc DEV/FNL/HYB o trafnosci ~80% i ~650 ONE o trafnosci 62%, a bierze HYM (1208 tx, 52%) i ONE samotne (41%). Warianty na bazie B:
+  H1 bez HYM | H2 bez HYM i HYB | S1 bez HYM, stawka x0,5, miejsc x2 | S2 bez HYM i HYB, stawka x0,5, miejsc x2 | S3 z hybrydami, stawka x0,5, miejsc x2
+  S4 bez HYM, stawka x0,7, miejsc x1,5 | O1 bez HYM, stawka ONE x0,5 | O2 / O3 bez HYM, najwyzej 6 / 10 pozycji ONE naraz
+PROG RUNDY 2 (przed pomiarem): wobec B w swiecie mlode na OBU gieldach — trafnosc wyzsza o >= 2 pkt w obu polowach, TxPD >= 95% B,
+zwrot w obu polowach nie nizszy, spadek (zrealizowany i z otwartymi) nie glebszy o wiecej niz 1 pkt; swiat u100: wynik roczny nie nizszy niz B."""
 import io, os, re, sys, time, contextlib
 from collections import Counter
 import numpy as np, pandas as pd
@@ -29,13 +36,28 @@ import zbr_konfig as ZK
 import zbr_strefa_sledz as SL
 OPIS = {"A": "A  symulator jak dotad", "K": "K  kontrola: rezerwacja bez kosztu", "B": "B  jak na zywo (rezerwacja)", "C": "C  ONE zdejmuje najdalsze",
         "D": "D  C + kolejka wg odleglosci"}
+SPEC = {"H1": dict(op="H1 bez HYM", bez=("HYM",)), "H2": dict(op="H2 bez HYM i HYB", bez=("HYM", "HYB")),
+        "S1": dict(op="S1 bez HYM, stawka x0,5, miejsc x2", bez=("HYM",), st=0.5, mp=2.0),
+        "S2": dict(op="S2 bez HYM i HYB, st. x0,5, m. x2", bez=("HYM", "HYB"), st=0.5, mp=2.0),
+        "S3": dict(op="S3 z hybrydami, st. x0,5, miejsc x2", st=0.5, mp=2.0),
+        "S4": dict(op="S4 bez HYM, stawka x0,7, miejsc x1,5", bez=("HYM",), st=0.7, mp=1.5),
+        "O1": dict(op="O1 bez HYM, stawka ONE x0,5", bez=("HYM",), ms={"ONE": 0.5}),
+        "O2": dict(op="O2 bez HYM, ONE najwyzej 6 naraz", bez=("HYM",), kwoty={"ONE": 6}),
+        "O3": dict(op="O3 bez HYM, ONE najwyzej 10 naraz", bez=("HYM",), kwoty={"ONE": 10})}
 TRYB = ["A"]; STAN = {}; ZL = {}
 _GRAJ = U.graj
 
 
 def graj_s(Wd, P, ss, **kw):
-    t = TRYB[0]
-    tr = None if t == "A" else SL.Strefa(ZL["z"], ss, t[0], ziarno=int(t[1:] or 0))
+    sp = SPEC.get(TRYB[0], {}); t = "B" if sp else TRYB[0]
+    mp = sp.get("mp", 1.0); MP = int(round(40 * mp))
+    if "st" in sp: kw["proc"] = kw.get("proc", 4.0) * sp["st"]
+    if mp != 1.0: kw["max_poz"] = MP; kw["ekstra"] = dict(kw.get("ekstra") or dict(m=0.25, usd=0.0), E=MP)
+    if "ms" in sp:
+        b_ = kw.get("mnoz_t", Wd["krach"]) or (lambda e, cz: 1.0); ms = sp["ms"]
+        kw["mnoz_t"] = lambda e, cz: b_(e, cz) * ms.get(e["sys"], 1.0)
+    if "kwoty" in sp: kw["kwoty"] = dict({s_: 10 ** 6 for s_ in ss}, **sp["kwoty"]); kw["kwoty_twarde"] = True
+    tr = None if t == "A" else SL.Strefa(ZL["z"], [s_ for s_ in ss if s_ not in sp.get("bez", ())], t[0], max_poz=MP, E=MP, ziarno=int(t[1:] or 0))
     od_ = []
     w = _GRAJ(Wd, P, ss, strefa=tr, odrz=od_, **kw)
     STAN[tuple(ss)] = (w, tr, od_, P)
@@ -114,11 +136,12 @@ def main():
     print(f"  (swiat i zlecenia gotowe po {time.time() - t_:.0f} s)", flush=True)
     U.graj = graj_s
     pm = Wd["pol"] if od < Wd["pol"] < n else (od + n) // 2
-    W = {}
+    W = {}; PG0 = ZK.PRZED_GRA
     for wr in WAR:
         TRYB[0] = wr; STAN.clear(); buf = io.StringIO(); t1 = time.time()
+        ZK.PRZED_GRA = lambda Q, Wd_, bez=SPEC.get(wr, {}).get("bez", ()): [e for e in PG0(Q, Wd_) if e["sys"] not in bez]
         with contextlib.redirect_stdout(buf): ZK.main()
-        W[wr] = podsumuj(OPIS.get(wr, f"{wr} kontrola: ONE zdejmuje LOSOWE (ziarno {wr[1:]})"), Wd, buf.getvalue(), pm)
+        W[wr] = podsumuj(OPIS.get(wr) or SPEC.get(wr, {}).get("op") or f"{wr} kontrola: ONE zdejmuje LOSOWE (ziarno {wr[1:]})", Wd, buf.getvalue(), pm)
         print(f"  (czas wariantu {time.time() - t1:.0f} s)", flush=True)
     print(f"\n================ ZESTAWIENIE [{SWIAT} / {U.GIELDA}]")
     print("  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg. | zwrot 1./2. pol. (% salda z poczatku polowy)")
@@ -135,6 +158,14 @@ def main():
             print(f"  PROG {k} wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. {'TAK' if ok[0] else 'nie'}/{'TAK' if ok[1] else 'nie'}, trafnosc 1./2. pol. "
                   f"{'TAK' if ok[2] else 'nie'}/{'TAK' if ok[3] else 'nie'}, spadek nie glebszy {'TAK' if ok[4] else 'nie'} (z otwartymi {'TAK' if ok[5] else 'nie'}), "
                   f"bije losowe {'-' if lo is None else ('TAK' if lo else 'nie')} -> {'PRZECHODZI' if all(ok) and lo is not False else 'NIE PRZECHODZI'}")
+        tn = lambda x: "TAK" if x else "nie"
+        for k, r in W.items():
+            if k not in SPEC: continue
+            ok = [r["w1"] >= b["w1"] + 2, r["w2"] >= b["w2"] + 2, r["txpd"] >= 0.95 * b["txpd"], r["z1"] >= b["z1"], r["z2"] >= b["z2"],
+                  r["dd"] >= b["dd"] - 1.0, r["ddo"] >= b["ddo"] - 1.0]
+            print(f"  PROG 2 {k} wobec B: trafnosc +2 pkt 1./2. pol. {tn(ok[0])}/{tn(ok[1])} ({r['w1'] - b['w1']:+.1f} / {r['w2'] - b['w2']:+.1f}), TxPD >= 95% {tn(ok[2])} "
+                  f"({r['txpd']:.2f} vs {b['txpd']:.2f}), zwrot 1./2. pol. {tn(ok[3])}/{tn(ok[4])}, spadek {tn(ok[5])} (z otwartymi {tn(ok[6])}), "
+                  f"rocznie {r['rok']:+.1f}% vs {b['rok']:+.1f}% -> {'PRZECHODZI' if all(ok) else 'NIE PRZECHODZI'}")
     print(f"(czas {time.time() - t_:.0f} s)")
 
 

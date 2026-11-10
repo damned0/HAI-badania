@@ -1,5 +1,5 @@
 name: zbr_rezerwacja
-on: { workflow_dispatch: }
+on: { workflow_dispatch: { inputs: { warianty: { default: "A,K,B,C,L1,L2,L3,D" }, nazwa: { default: "rezerwacja" } } } }
 env: { GH_TOKEN: "${{ github.token }}" }
 jobs:
   wfv:
@@ -25,7 +25,7 @@ jobs:
           mkdir -p tary && cd tary && gh release download ${{ matrix.wariant.tag }} --pattern "${K}_*.tar" --clobber
           for t in ${K}_*.tar; do tar -xf $t -C $SP && rm $t; done
           mv $SP/$K/* $SP/m5/ && ls $SP/m5 | wc -l
-      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} SWIAT=${{ matrix.swiat }} OCENA_OD=${{ matrix.wariant.od }} python -W ignore zbr_rezerwacja.py | tee wynik_zbr_rezerwacja_${{ matrix.swiat }}_${{ matrix.gielda }}.txt
+      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} SWIAT=${{ matrix.swiat }} WARIANTY=${{ inputs.warianty }} OCENA_OD=${{ matrix.wariant.od }} python -W ignore zbr_rezerwacja.py | tee wynik_zbr_${{ inputs.nazwa }}_${{ matrix.swiat }}_${{ matrix.gielda }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "wynik-zbr-rezerwacja-${{ matrix.swiat }}-${{ matrix.gielda }}", path: "wynik_*.txt" }
