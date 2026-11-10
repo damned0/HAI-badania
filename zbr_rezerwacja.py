@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""REZERWACJA BUDZETU PRZEZ STOJACE ZLECENIA (2026-11-10, "Tak pusc pomiary").
+
+Na zywo (29.10-10.11): kopie FNL stojace 7-9% od limitu zajmuja budzet pierwszych wejsc ZBR i w zjezdzie calego rynku ZBR
+odrzuca masowe wejscia ONE (08.11: 6 odrzuconych, wszystkie na plus). Symulator tego dotad NIE widzial (liczyl tylko nogi wypelnione).
+Tu symulator dostaje sledzenie zlecen stojacych (zbr_strefa_sledz.py) i porownujemy:
+  A   symulator jak dotad (odniesienie — ma odtworzyc znane liczby)
+  K   kontrola narzedzia: sledzenie wlaczone, rezerwacja nic nie kosztuje (ma wyjsc ~A)
+  B   jak na zywo dzis: stojace zlecenia rezerwuja pieniadze i miejsca
+  C   B + wejscie ONE zdejmuje najdalsze od ceny stojace zlecenia (tylko gdy to one blokuja)
+  L1..L3  kontrola losowa do C: ONE zdejmuje LOSOWE stojace zlecenia (3 ziarna)
+  D   C + kolejka co 5 min wg biezacej odleglosci od ceny (blizszy czekajacy wypycha najdalsze stojace, roznica > 1 pkt proc.)
+Swiaty (env SWIAT): u100 = ZBR jak live na U100 "na tamten dzien" 2023-01..2026-09 (obecny_2610: KH+T10, stop -90%, rezerwa 30%, krok 200);
+                    mlode = U100 + mlode od 2025-02-20 z HYM jak live (hyb_optym: KHM+T10, HYM 0,9913 / 2,0 / 12 h rynkowo, stawka 1,0).
+PROG USTALONY PRZED POMIAREM: C albo D przechodzi, gdy wobec B ma lepszy wynik (suma transakcji) ORAZ lepsza trafnosc na OBU gieldach
+i w OBU polowach okresu (swiat u100), nie poglebia spadku (zrealizowanego ani z otwartymi) i bije kontrole losowa L. Swiat mlode = potwierdzenie.
+Uproszczenia (wszystkie w strone "lepiej niz na zywo", jednakowe dla B/C/D): brak strat minutowego spoznienia (zmierzone 19.10),
+budzet liczony per koszyk (bez lacznego limitu konta), dokladki nie rezerwuja, czekajacy w strefie wazny do ucieczki ceny (nie 180 minut)."""
+import io, os, re, sys, time, contextlib
+from collections import Counter
+import numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SWIAT = os.environ.get("SWIAT", "u100")
+WAR = os.environ.get("WARIANTY", "A,K,B,C,L1,L2,L3,D").split(",")
+if SWIAT == "mlode":
+    import hyb_optym as HO          # ustawia OCENA_OD=2025-02-20, gdy puste
+import swiat_u100 as U
+import zbr_konfig as ZK
+import zbr_strefa_sledz as SL
+OPIS = {"A": "A  symulator jak dotad", "K": "K  kontrola: rezerwacja bez kosztu", "B": "B  jak na zywo (rezerwacja)", "C": "C  ONE zdejmuje najdalsze",
+        "D": "D  C + kolejka wg odleglosci"}
+TRYB = ["A"]; STAN = {}; ZL = {}
+_GRAJ = U.graj
+
+
+def graj_s(Wd, P, ss, **kw):
+    t = TRYB[0]
+    tr = None if t == "A" else SL.Strefa(ZL["z"], ss, t[0], ziarno=int(t[1:] or 0))
+    od_ = []
+    w = _GRAJ(Wd, P, ss, strefa=tr, odrz=od_, **kw)
+    STAN[tuple(ss)] = (w, tr, od_, P)
+    return w
+
+
+def swiat():
+    if SWIAT == "mlode":
+        HO.R_.reguly = HO.reguly_um; U.zbuduj = HO.zb; Wd = HO.zb(); od = Wd["od"]
+        U.z.PRI.setdefault("HYM", max(U.z.PRI.values()) + 1)
+        N = [e for e in HO.nogi_hym(Wd, 0.9913, 2.0, 12, 0.0, 0, 50.0) if e["t1"] >= od]
+        u100 = HO.ZB["u100"]; mies = Wd["idx"].strftime("%Y-%m"); kol = Wd["kol"]; n = Wd["n"]
+        w_u = lambda j, g: kol[j] in u100.get(mies[min(int(g), n - 1)], ())
+        ZK.PRZED_GRA = lambda Q, Wd_: [e for e in Q if w_u(e["j"], e["t1"])] + N
+        os.environ["KONFIGI"] = "KHM+T10"
+        syg = pd.read_parquet(os.path.join(U.TU, "sygnaly_LXCpERH_srednia.parquet"))
+        print(f"  swiat MLODE: HYM jak live, nog {len(N)}; odniesienie 29.10 (KHM+T10, HYM NAJLEPSZE stawka 1,0 bez pauzy): "
+              f"Binance saldo 1538 / +30,7% / WR 53,3% / PF 1,19 / TxPD 4,89; Gate 1340 / +19,9% / WR 53,1% / PF 1,11 / TxPD 5,17", flush=True)
+        return Wd, syg, w_u
+    import obecny_2610 as OB, hyb_siatka as HS, wyjscia_be as WB
+    U.zbuduj = OB.zb; Wd = OB.zb()
+    H0 = [e for e in HS.nogi_hyb(Wd, 0.9913, 1.0) if e["t1"] >= Wd["od"]]
+    st = WB.wariant("baza", 0.0, 0, None, 90)
+    ZK.PRZED_GRA = lambda Q, Wd_: st([e for e in Q if e["sys"] != "HYB"] + H0, Wd_)
+    os.environ["KONFIGI"] = "KH+T10"
+    print(f"  swiat U100: ZBR jak live (obecny_2610, stop -90%), nog HYB {len(H0)}", flush=True)
+    return Wd, HS.H[HS.H.hyb_pct >= 0.9913], None
+
+
+def _pf(x): return x[x > 0].sum() / max(-x[x < 0].sum(), 1e-9)
+
+
+def podsumuj(nz, Wd, tekst, pm):
+    idx, n = Wd["idx"], Wd["n"]
+    ln = next(l_ for l_ in tekst.splitlines() if "| saldo" in l_)
+    f = lambda wz: float(re.search(wz, ln).group(1))
+    R = dict(nz=nz, saldo=f(r"saldo\s+(-?[\d.]+)"), rok=f(r"rocznie\s+([+-][\d.]+)%"), dd=f(r"spadek\s+(-?[\d.]+)%"), ddo=f(r"z otwartymi\s+(-?[\d.]+)%"),
+             wr=f(r"WR\s+([\d.]+)%"), pf=f(r"PF\s+([\d.]+)"), txpd=f(r"TxPD\s+([\d.]+)"))
+    tx = pd.concat([v[0]["txdf"] for v in STAN.values()]); a, b = tx[tx.pl < pm], tx[tx.pl >= pm]
+    R.update(p1=a.pnl.sum(), w1=(a.pnl > 0).mean() * 100, n1=len(a), f1=_pf(a.pnl), p2=b.pnl.sum(), w2=(b.pnl > 0).mean() * 100, n2=len(b), f2=_pf(b.pnl))
+    g = sorted(tx.pnl)[:max(len(tx) // 100, 1)]; R["ogon"] = float(np.mean(g))
+    print(f"\n---------------- {nz}\n{ln.strip()}", flush=True)
+    print(f"  polowy (bez trendu, podzial {idx[min(pm, n - 1)]:%Y-%m-%d}): 1. {R['p1']:+7.0f} USDT, {R['n1']} tx, WR {R['w1']:.1f}%, PF {R['f1']:.2f} | "
+          f"2. {R['p2']:+7.0f} USDT, {R['n2']} tx, WR {R['w2']:.1f}%, PF {R['f2']:.2f} | srednia z 1% najgorszych tx {R['ogon']:+.1f} USDT")
+    print("  zrodla: " + " | ".join(f"{s} {len(g_)} tx WR {(g_.pnl > 0).mean():.0%} {g_.pnl.sum():+.0f}" for s, g_ in tx.groupby("sys")))
+    for ss, (w, tr, od_, P) in STAN.items():
+        o = pd.DataFrame([(cz, P[i]["sys"], pw, P[i]["r1"]) for cz, i, ng, pw, _ in od_ if ng == 0], columns=["t", "sys", "pow", "r"])
+        if len(o):
+            print(f"  koszyk {'+'.join(ss)}: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):")
+            for (s, pw), g_ in o.groupby(["sys", "pow"]):
+                if len(g_) >= 5: print(f"      {s:<4} {pw:<8} {len(g_):6d}  {(g_.r > 0).mean():5.1%}  {g_.r.mean():+5.2f}")
+            one = o[(o.sys == "ONE") & o["pow"].isin(["pulap", "miejsca"])]
+            if len(one):
+                dni = (idx[n - 1] - idx[Wd["od"]]).days
+                print(f"      ONE odrzucone z braku miejsca/pieniedzy: {len(one)} w {one.t.astype(int).floordiv(24).nunique()} dniach z {dni} "
+                      f"({one.t.astype(int).floordiv(24).nunique() / dni:.0%} dni)")
+        if tr is not None:
+            s_ = tr.stat; lata = max((tr.t - tr.t_start) / 24 / 365, 1e-9)
+            print("      zlecenia: " + " | ".join(f"{z_} na gielde {s_[('na gielde', z_)]} (x0,25: {s_[('na gielde x0,25', z_)]}), wypelnione {s_[('wypelnione', z_)]}"
+                                                 f" = {s_[('wypelnione', z_)] / max(s_[('na gielde', z_)], 1):.1%}" for z_ in SL.LIMIT if s_[("na gielde", z_)]))
+            print(f"      srednio zarezerwowane {tr.calka / max(tr.t - tr.t_start, 1e-9):.0f} USDT | ONE z ustapieniem {s_['ONE z ustapieniem']} "
+                  f"(zdjetych zlecen {s_['zdjete przez ONE']}) | zamian w kolejce {s_['zamiany']} ({s_['zamiany'] / lata / 365:.1f}/dzien)")
+            od2 = pd.DataFrame(tr.odrz, columns=["t", "sys", "pow", "r"])
+            for (s, pw), g_ in (od2.groupby(["sys", "pow"]) if len(od2) else ()):
+                print(f"      strefa: {s:<4} {pw:<32} {len(g_):6d}  trafnosc {(g_.r > 0).mean():5.1%}  sr. {g_.r.mean():+5.2f}%")
+    return R
+
+
+def main():
+    t_ = time.time()
+    print(f"=== REZERWACJA ZLECEN: swiat {SWIAT}, gielda {U.GIELDA}, warianty {','.join(WAR)}", flush=True)
+    Wd, syg, dozw = swiat(); od, n = Wd["od"], Wd["n"]
+    os.environ.setdefault("KROKI", "200"); os.environ.setdefault("MIES_EXTRA", "2025-10"); ZK.GRAJ_EXTRA = dict(rezerwa_dok=0.3)
+    ZL["z"] = SL.zbuduj_zlecenia(Wd, syg, dozw)
+    print(f"  (swiat i zlecenia gotowe po {time.time() - t_:.0f} s)", flush=True)
+    U.graj = graj_s
+    pm = Wd["pol"] if od < Wd["pol"] < n else (od + n) // 2
+    W = {}
+    for wr in WAR:
+        TRYB[0] = wr; STAN.clear(); buf = io.StringIO(); t1 = time.time()
+        with contextlib.redirect_stdout(buf): ZK.main()
+        W[wr] = podsumuj(OPIS.get(wr, f"{wr} kontrola: ONE zdejmuje LOSOWE (ziarno {wr[1:]})"), Wd, buf.getvalue(), pm)
+        print(f"  (czas wariantu {time.time() - t1:.0f} s)", flush=True)
+    print(f"\n================ ZESTAWIENIE [{SWIAT} / {U.GIELDA}]")
+    print("  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg.")
+    for wr, R in W.items():
+        print(f"  {R['nz'][:36]:<36} | {R['saldo']:5.0f} | {R['rok']:+6.1f}% | {R['dd']:5.1f}% | {R['ddo']:5.1f}% | {R['wr']:4.1f}% | {R['pf']:4.2f} | {R['txpd']:4.2f} | "
+              f"{R['p1']:+7.0f} / {R['w1']:4.1f}% | {R['p2']:+7.0f} / {R['w2']:4.1f}% | {R['ogon']:+6.1f}")
+    if "B" in W:
+        b = W["B"]; los = [W[k] for k in W if k[0] == "L"]
+        for k in ("C", "D"):
+            if k not in W: continue
+            r = W[k]
+            ok = [r["p1"] > b["p1"], r["p2"] > b["p2"], r["w1"] > b["w1"], r["w2"] > b["w2"], r["dd"] >= b["dd"] - 0.05, r["ddo"] >= b["ddo"] - 0.05]
+            lo = all(r["p1"] + r["p2"] > x["p1"] + x["p2"] for x in los) if los else None
+            print(f"  PROG {k} wobec B na tej gieldzie: wynik 1./2. pol. {'TAK' if ok[0] else 'nie'}/{'TAK' if ok[1] else 'nie'}, trafnosc 1./2. pol. "
+                  f"{'TAK' if ok[2] else 'nie'}/{'TAK' if ok[3] else 'nie'}, spadek nie glebszy {'TAK' if ok[4] else 'nie'} (z otwartymi {'TAK' if ok[5] else 'nie'}), "
+                  f"bije losowe {'-' if lo is None else ('TAK' if lo else 'nie')} -> {'PRZECHODZI' if all(ok) and lo is not False else 'NIE PRZECHODZI'}")
+    print(f"(czas {time.time() - t_:.0f} s)")
+
+
+if __name__ == "__main__":
+    main()
