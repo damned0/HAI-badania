@@ -129,6 +129,8 @@ def zbuduj_zlecenia(Wd, hyb_syg, dozw=None):
 
 
 class Strefa:
+    brud = False
+
     def __init__(self, ZL, ss, tryb, max_poz=40, E=40, ziarno=0):
         self.ZL, self.O, self.KL, self.CL, self.h2b = ZL, ZL["O"], ZL["KL"], ZL["CL"], ZL["h2b"]
         k = tuple(s for s in LIMIT if s in ss); self.lim = set(k)
@@ -225,7 +227,7 @@ class Strefa:
 
     def do(self, t, wolne, m, zaj, npoz, nek, hb):
         if self.t is None: self.t = self.t_start = t
-        zm = wolne > self.wolne + 1e-9 or npoz < self.npoz or hb != self.hb
+        zm = wolne > self.wolne + 1e-9 or npoz < self.npoz or hb != self.hb or self.brud; self.brud = False
         self.wolne, self.m, self.zaj, self.npoz, self.nek, self.hb = wolne, m, zaj, npoz, nek, hb
         if zm: self._kolejka(self.t)
         ev, p, n_ = self.ev, self.p, len(self.ev)
@@ -265,6 +267,7 @@ class Strefa:
             oid = self.KL.get(klucz(e, self.h2b))
             if oid is not None and oid in self.stoi:
                 usd, ek = self.stoi[oid]; self._zdejmij(oid); self.stat[("wypelnione", s)] += 1
+                self.brud = True      # portfel moze te noge odrzucic (pulap) -> moneta wolna, czekajace na niej zlecenia trzeba ustawic od nowa
                 return True, (ek if self.tryb != "K" else None), self.usd, self.nz, self.ne
             if oid is None: p = "brak zlecenia (blad narzedzia)"
             elif oid not in self.wstr: p = "poza strefa (blad narzedzia)"

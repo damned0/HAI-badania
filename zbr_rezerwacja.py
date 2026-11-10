@@ -77,6 +77,7 @@ def podsumuj(nz, Wd, tekst, pm):
     tx = pd.concat([v[0]["txdf"] for v in STAN.values()]); a, b = tx[tx.pl < pm], tx[tx.pl >= pm]
     R.update(p1=a.pnl.sum(), w1=(a.pnl > 0).mean() * 100, n1=len(a), f1=_pf(a.pnl), p2=b.pnl.sum(), w2=(b.pnl > 0).mean() * 100, n2=len(b), f2=_pf(b.pnl))
     g = sorted(tx.pnl)[:max(len(tx) // 100, 1)]; R["ogon"] = float(np.mean(g))
+    R["z1"] = R["p1"] / 10.0; R["z2"] = R["p2"] / (1000.0 + R["p1"]) * 100      # zwrot polowy w % salda z jej poczatku (bez trendu) — USDT 2. polowy zalezy od salda po 1.
     print(f"\n---------------- {nz}\n{ln.strip()}", flush=True)
     print(f"  polowy (bez trendu, podzial {idx[min(pm, n - 1)]:%Y-%m-%d}): 1. {R['p1']:+7.0f} USDT, {R['n1']} tx, WR {R['w1']:.1f}%, PF {R['f1']:.2f} | "
           f"2. {R['p2']:+7.0f} USDT, {R['n2']} tx, WR {R['w2']:.1f}%, PF {R['f2']:.2f} | srednia z 1% najgorszych tx {R['ogon']:+.1f} USDT")
@@ -120,18 +121,18 @@ def main():
         W[wr] = podsumuj(OPIS.get(wr, f"{wr} kontrola: ONE zdejmuje LOSOWE (ziarno {wr[1:]})"), Wd, buf.getvalue(), pm)
         print(f"  (czas wariantu {time.time() - t1:.0f} s)", flush=True)
     print(f"\n================ ZESTAWIENIE [{SWIAT} / {U.GIELDA}]")
-    print("  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg.")
+    print("  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg. | zwrot 1./2. pol. (% salda z poczatku polowy)")
     for wr, R in W.items():
         print(f"  {R['nz'][:36]:<36} | {R['saldo']:5.0f} | {R['rok']:+6.1f}% | {R['dd']:5.1f}% | {R['ddo']:5.1f}% | {R['wr']:4.1f}% | {R['pf']:4.2f} | {R['txpd']:4.2f} | "
-              f"{R['p1']:+7.0f} / {R['w1']:4.1f}% | {R['p2']:+7.0f} / {R['w2']:4.1f}% | {R['ogon']:+6.1f}")
+              f"{R['p1']:+7.0f} / {R['w1']:4.1f}% | {R['p2']:+7.0f} / {R['w2']:4.1f}% | {R['ogon']:+6.1f} | {R['z1']:+6.1f}% / {R['z2']:+6.1f}%")
     if "B" in W:
         b = W["B"]; los = [W[k] for k in W if k[0] == "L"]
         for k in ("C", "D"):
             if k not in W: continue
             r = W[k]
-            ok = [r["p1"] > b["p1"], r["p2"] > b["p2"], r["w1"] > b["w1"], r["w2"] > b["w2"], r["dd"] >= b["dd"] - 0.05, r["ddo"] >= b["ddo"] - 0.05]
+            ok = [r["z1"] > b["z1"], r["z2"] > b["z2"], r["w1"] > b["w1"], r["w2"] > b["w2"], r["dd"] >= b["dd"] - 0.05, r["ddo"] >= b["ddo"] - 0.05]
             lo = all(r["p1"] + r["p2"] > x["p1"] + x["p2"] for x in los) if los else None
-            print(f"  PROG {k} wobec B na tej gieldzie: wynik 1./2. pol. {'TAK' if ok[0] else 'nie'}/{'TAK' if ok[1] else 'nie'}, trafnosc 1./2. pol. "
+            print(f"  PROG {k} wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. {'TAK' if ok[0] else 'nie'}/{'TAK' if ok[1] else 'nie'}, trafnosc 1./2. pol. "
                   f"{'TAK' if ok[2] else 'nie'}/{'TAK' if ok[3] else 'nie'}, spadek nie glebszy {'TAK' if ok[4] else 'nie'} (z otwartymi {'TAK' if ok[5] else 'nie'}), "
                   f"bije losowe {'-' if lo is None else ('TAK' if lo else 'nie')} -> {'PRZECHODZI' if all(ok) and lo is not False else 'NIE PRZECHODZI'}")
     print(f"(czas {time.time() - t_:.0f} s)")
