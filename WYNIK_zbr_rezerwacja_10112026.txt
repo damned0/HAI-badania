@@ -1,0 +1,1148 @@
+REZERWACJA BUDZETU ZBR PRZEZ STOJACE ZLECENIA — pomiar na historii (10.11.2026, GH run 42889330394, HAI-badania zbr_rezerwacja.py)
+
+PYTANIE: na zywo 29.10-10.11 kopie FNL stojace 7-9% od limitu zajmowaly budzet pierwszych wejsc i ZBR odrzucal masowe wejscia ONE.
+Czy oplaca sie, zeby wejscie ONE zdejmowalo stojace zlecenie (C: najdalsze; L: losowe; D: + kolejka co 5 min wg odleglosci)?
+
+PROG (ustalony przed pomiarem): lepszy wynik i trafnosc niz B na obu gieldach i w obu polowach, bez glebszego spadku, lepiej niz losowe zdejmowanie.
+
+WERDYKT: NIE PRZECHODZI (C i D, obie gieldy, oba swiaty). Nic nie wdrazamy.
+
+CO WYSZLO
+1. Narzedzie: A odtwarza odniesienie z 29.10 co do jednostki (mlode: Binance 1538, Gate 1340).
+   K (sledzenie bez kosztu) jest ~5 pkt/rok ponizej A — to regula "jedno stojace zlecenie na monete" (zywa regula ZBR), nie blad:
+   poprawka kolejki z 2. przebiegu nie zmienila K ani o 1 USDT. Rozrzut samego symulatora w swiecie mlode ~ +-100 USDT na 1000.
+2. Stary symulator ZAWYZAL lata 2023-24: z rezerwacja (B) ZBR 2023-26 daje +39% (Binance) / +44% (Gate) rocznie zamiast +60..65% (K) / +65..71% (A).
+   Cala strata jest w 1. polowie (2023-01..2024-11): zwrot +83% zamiast +205% (Binance), +143% zamiast +305% (Gate);
+   ONE spada z 1145 tx / WR 56% / +1560 do 653 tx / WR 41% / +118 — przechodza samotne wejscia, masowe odpadaja (ten sam mechanizm co 08.11 na zywo).
+   W 2. polowie (2024-11..2026-09) i w swiecie mlode (2025-02+) rezerwacja NIE kosztuje: zwrot 70,4% vs 73,1% (Binance), 44,6% vs 45,7% (Gate);
+   mlode: B 1525 vs K 1449 / A 1538 (Binance), 1183 vs 1207 / 1340 (Gate). W miejsce ONE wchodzi DEV.
+3. ONE zdejmuje stojace zlecenie (C/L/D) wobec B:
+   - 1. polowa: duzo lepiej (zwrot +148..159% vs +83% Binance; +240..251% vs +143% Gate; trafnosc +5 / +3,6 pkt);
+   - 2. polowa: gorzej (65% vs 70% Binance; 38..39% vs 45% Gate), trafnosc +0,2..0,8 pkt;
+   - swiat mlode (2025-02+): Binance gorzej (25,2% / 23,8% vs 29,9% rocznie), Gate bez roznicy w granicach rozrzutu (9,0% / 12,2% vs 11,0%);
+   - TxPD rosnie (2,27->2,63; 2,56->3,01; mlode 4,39->4,59; 4,73->4,97), PF bez zmian albo nizej;
+   - spadek z otwartymi na Gate glebszy (-29,4% vs -23,5%).
+4. KTORE zlecenie zdjac — bez znaczenia: losowe (L1-L3) daje to samo co najdalsze. Kolejka wg odleglosci (D) nic nie dodaje.
+
+WNIOSEK: pierwszenstwo ONE to ubezpieczenie na rynek jak 2023-24 (masowe zjazdy z szybkim odbiciem), ktore w rynku 2025-26 kosztuje 0-5 pkt rocznie.
+Epizod z 08.11 jest prawdziwy, ale w historii 2025-26 zlecenia wypierane przez ONE (DEV/FNL) zarabiaja tyle samo albo wiecej.
+Oczekiwania wobec ZBR z lat 2023-24 liczone starym symulatorem traktowac jako zawyzone o ok. 1/3 rocznej stopy.
+
+UPROSZCZENIA (jednakowe dla B/C/D): brak strat minutowego spoznienia, budzet per koszyk, dokladki nie rezerwuja, czekajacy w strefie wazny do ucieczki ceny,
+zrodlo DEV w symulatorze ma kilka zlecen na monete naraz (na zywo jedno) — stad czesc roznicy K-A.
+
+################################################################ wynik_zbr_rezerwacja_u100_binance.txt
+=== REZERWACJA ZLECEN: swiat u100, gielda binance, warianty A,K,B,C,L1,L2,L3,D
+=== SWIAT U100 (zasada na tamten dzien): gielda BINANCE, 2023-01-14..2026-09-30, nog DEV 1567, SNP 575, FNL 3211, ONE 4056, HYB 446; okres HYB 2025-02-24..2026-08-14 (czas 51 s)
+  swiat U100: ZBR jak live (obecny_2610, stop -90%), nog HYB 851
+  zlecenia zrodel: DEV w strefie 10224, nigdy 66841 | SNP w strefie 5337, nigdy 15513 | FNL w strefie 101245, nigdy 656166 | HYB w strefie 6165, nigdy 40
+  (swiat i zlecenia gotowe po 64 s)
+
+---------------- A  symulator jak dotad
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     6484 | rocznie  +65.4% | spadek  -13.2% | najg. mies   -4.2% | mies. na plus  76% | z otwartymi  -25.9% | WR 61.9% PF  1.53 TxPD 2.74 | trend    +468 | lata 2023:+63% 2024:+147% 2025:+31% 2026:+23% | 2025-10: -2.2%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2254 USDT, 1593 tx, WR 69.6%, PF 2.50 | 2.   +2762 USDT, 2117 tx, WR 56.0%, PF 1.35 | srednia z 1% najgorszych tx -68.9 USDT
+  zrodla: DEV 552 tx WR 73% +2031 | FNL 947 tx WR 65% +727 | HYB 573 tx WR 47% -97 | ONE 1145 tx WR 56% +1560 | SNP 493 tx WR 74% +795
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      366  54.9%  +2.21
+      DEV  pulap       649  76.0%  +7.41
+      FNL  mnoz0       638  56.1%  +1.90
+      FNL  moneta      554  61.9%  +2.41
+      FNL  pulap      1072  74.7%  +3.60
+      HYB  hyb_blok    123  56.1%  +0.23
+      HYB  moneta      103  46.6%  +0.68
+      HYB  pulap        52  63.5%  +6.10
+      ONE  mnoz0       452  63.5%  +2.36
+      ONE  moneta      859  61.5%  +0.93
+      ONE  pulap      1600  70.9%  +2.42
+      ONE odrzucone z braku miejsca/pieniedzy: 1600 w 40 dniach z 1355 (3% dni)
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap        81  90.1%  +9.82
+  (czas wariantu 1 s)
+
+---------------- K  kontrola: rezerwacja bez kosztu
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     5730 | rocznie  +60.0% | spadek  -12.1% | najg. mies   -3.3% | mies. na plus  76% | z otwartymi  -25.1% | WR 61.8% PF  1.49 TxPD 2.63 | trend    +442 | lata 2023:+63% 2024:+132% 2025:+28% 2026:+18% | 2025-10: -2.9%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2054 USDT, 1584 tx, WR 69.4%, PF 2.41 | 2.   +2234 USDT, 1986 tx, WR 55.7%, PF 1.30 | srednia z 1% najgorszych tx -67.3 USDT
+  zrodla: DEV 494 tx WR 72% +1635 | FNL 985 tx WR 66% +636 | HYB 451 tx WR 44% -102 | ONE 1148 tx WR 56% +1357 | SNP 492 tx WR 74% +762
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      351  55.3%  +2.20
+      DEV  pulap       611  74.5%  +7.13
+      DEV  strefa      111  85.6%  +8.74
+      FNL  mnoz0       638  55.8%  +1.87
+      FNL  moneta      481  62.4%  +2.58
+      FNL  pulap      1062  74.1%  +3.58
+      FNL  strefa       45  66.7%  +0.92
+      HYB  moneta       89  42.7%  +0.29
+      HYB  pulap        51  66.7%  +7.18
+      HYB  strefa      260  56.9%  +0.20
+      ONE  mnoz0       451  63.4%  +2.31
+      ONE  moneta      838  61.3%  +1.11
+      ONE  pulap      1619  70.7%  +2.36
+      ONE odrzucone z braku miejsca/pieniedzy: 1619 w 39 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 8524 (x0,25: 0), wypelnione 1105 = 13.0% | FNL na gielde 88631 (x0,25: 0), wypelnione 2047 = 2.3% | HYB na gielde 3726 (x0,25: 0), wypelnione 502 = 13.5%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  inne zlecenie stoi                  111  trafnosc 85.6%  sr. +8.74%
+      strefa: FNL  inne zlecenie stoi                   45  trafnosc 66.7%  sr. +0.92%
+      strefa: HYB  blokada hybrydy                     158  trafnosc 55.1%  sr. +0.15%
+      strefa: HYB  inne zlecenie stoi                  102  trafnosc 59.8%  sr. +0.28%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap        82  90.2%  +9.82
+      zlecenia: SNP na gielde 5362 (x0,25: 0), wypelnione 574 = 10.7%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+  (czas wariantu 2 s)
+
+---------------- B  jak na zywo (rezerwacja)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     3394 | rocznie  +39.0% | spadek  -14.6% | najg. mies   -6.5% | mies. na plus  67% | z otwartymi  -23.1% | WR 58.2% PF  1.46 TxPD 2.27 | trend    +270 | lata 2023:+32% 2024:+65% 2025:+31% 2026:+19% | 2025-10: -3.9%
+  polowy (bez trendu, podzial 2024-11-15): 1.    +833 USDT, 1187 tx, WR 62.3%, PF 1.84 | 2.   +1291 USDT, 1892 tx, WR 55.5%, PF 1.36 | srednia z 1% najgorszych tx -37.3 USDT
+  zrodla: DEV 579 tx WR 67% +897 | FNL 919 tx WR 64% +733 | HYB 460 tx WR 44% -62 | ONE 647 tx WR 40% +122 | SNP 474 tx WR 74% +433
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      328  55.8%  +2.27
+      DEV  pulap        27  74.1%  +4.56
+      DEV  strefa      633  80.7%  +8.84
+      FNL  mnoz0       602  55.0%  +1.68
+      FNL  moneta      437  60.2%  +2.48
+      FNL  pulap        34  61.8%  +3.53
+      FNL  strefa     1219  76.0%  +3.68
+      HYB  moneta       94  45.7%  +1.07
+      HYB  pulap         5   0.0%  -3.57
+      HYB  strefa      292  59.6%  +1.27
+      ONE  mnoz0       444  62.6%  +2.19
+      ONE  moneta      776  62.4%  +1.14
+      ONE  pulap      2189  71.5%  +2.61
+      ONE odrzucone z braku miejsca/pieniedzy: 2189 w 161 dniach z 1355 (12% dni)
+      zlecenia: DEV na gielde 7445 (x0,25: 2210), wypelnione 606 = 8.1% | FNL na gielde 69440 (x0,25: 7981), wypelnione 953 = 1.4% | HYB na gielde 3659 (x0,25: 135), wypelnione 465 = 12.7%
+      srednio zarezerwowane 212 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            582  trafnosc 80.8%  sr. +9.07%
+      strefa: DEV  inne zlecenie stoi                   51  trafnosc 80.4%  sr. +6.20%
+      strefa: FNL  brak miejsca / pieniedzy           1165  trafnosc 76.5%  sr. +3.85%
+      strefa: FNL  inne zlecenie stoi                   54  trafnosc 64.8%  sr. +0.02%
+      strefa: HYB  blokada hybrydy                     178  trafnosc 53.9%  sr. +0.09%
+      strefa: HYB  brak miejsca / pieniedzy             48  trafnosc 83.3%  sr. +7.04%
+      strefa: HYB  inne zlecenie stoi                   66  trafnosc 57.6%  sr. +0.28%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       96  89.6%  +10.48
+      zlecenia: SNP na gielde 5125 (x0,25: 104), wypelnione 478 = 9.3%
+      srednio zarezerwowane 36 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             96  trafnosc 89.6%  sr. +10.48%
+  (czas wariantu 7 s)
+
+---------------- C  ONE zdejmuje najdalsze
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     4471 | rocznie  +49.7% | spadek  -13.7% | najg. mies   -4.9% | mies. na plus  71% | z otwartymi  -23.4% | WR 60.8% PF  1.45 TxPD 2.63 | trend    +368 | lata 2023:+54% 2024:+98% 2025:+29% 2026:+14% | 2025-10: -4.9%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +1481 USDT, 1554 tx, WR 67.3%, PF 2.16 | 2.   +1621 USDT, 2011 tx, WR 55.7%, PF 1.29 | srednia z 1% najgorszych tx -52.6 USDT
+  zrodla: DEV 518 tx WR 70% +1033 | FNL 840 tx WR 62% +365 | HYB 416 tx WR 44% -82 | ONE 1301 tx WR 57% +1177 | SNP 490 tx WR 74% +609
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      372  55.4%  +2.10
+      DEV  pulap        12  75.0%  +5.32
+      DEV  strefa      665  78.9%  +8.29
+      FNL  mnoz0       622  54.8%  +1.70
+      FNL  moneta      491  62.5%  +2.63
+      FNL  pulap        25  52.0%  +1.75
+      FNL  strefa     1233  76.1%  +3.68
+      HYB  moneta       86  46.5%  +1.36
+      HYB  strefa      348  56.3%  +0.94
+      ONE  mnoz0       442  62.7%  +2.22
+      ONE  moneta      732  61.9%  +1.08
+      ONE  pulap      1581  71.0%  +2.49
+      ONE odrzucone z braku miejsca/pieniedzy: 1581 w 35 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7333 (x0,25: 2122), wypelnione 530 = 7.2% | FNL na gielde 68379 (x0,25: 7487), wypelnione 865 = 1.3% | HYB na gielde 3424 (x0,25: 131), wypelnione 417 = 12.2%
+      srednio zarezerwowane 283 USDT | ONE z ustapieniem 636 (zdjetych zlecen 879) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            615  trafnosc 78.9%  sr. +8.49%
+      strefa: DEV  inne zlecenie stoi                   50  trafnosc 80.0%  sr. +5.73%
+      strefa: FNL  brak miejsca / pieniedzy           1177  trafnosc 76.4%  sr. +3.80%
+      strefa: FNL  inne zlecenie stoi                   56  trafnosc 69.6%  sr. +1.34%
+      strefa: HYB  blokada hybrydy                     219  trafnosc 52.1%  sr. +0.03%
+      strefa: HYB  brak miejsca / pieniedzy             64  trafnosc 70.3%  sr. +4.77%
+      strefa: HYB  inne zlecenie stoi                   65  trafnosc 56.9%  sr. +0.27%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       80  92.5%  +11.20
+      zlecenia: SNP na gielde 5147 (x0,25: 136), wypelnione 494 = 9.6%
+      srednio zarezerwowane 51 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             80  trafnosc 92.5%  sr. +11.20%
+  (czas wariantu 7 s)
+
+---------------- L1 kontrola: ONE zdejmuje LOSOWE (ziarno 1)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     4446 | rocznie  +49.4% | spadek  -13.1% | najg. mies   -4.6% | mies. na plus  71% | z otwartymi  -23.0% | WR 60.7% PF  1.44 TxPD 2.64 | trend    +369 | lata 2023:+54% 2024:+95% 2025:+30% 2026:+14% | 2025-10: -4.6%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +1481 USDT, 1554 tx, WR 67.1%, PF 2.16 | 2.   +1596 USDT, 2022 tx, WR 55.7%, PF 1.28 | srednia z 1% najgorszych tx -52.2 USDT
+  zrodla: DEV 518 tx WR 70% +1033 | FNL 827 tx WR 61% +281 | HYB 452 tx WR 46% -63 | ONE 1297 tx WR 57% +1219 | SNP 482 tx WR 74% +608
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      360  55.0%  +1.83
+      DEV  pulap         9  77.8%  +5.61
+      DEV  strefa      680  78.8%  +8.25
+      FNL  mnoz0       624  55.0%  +1.69
+      FNL  moneta      482  62.0%  +2.63
+      FNL  pulap        23  52.2%  +1.89
+      FNL  strefa     1255  76.3%  +3.70
+      HYB  moneta       90  48.9%  +1.37
+      HYB  strefa      309  54.0%  +0.95
+      ONE  mnoz0       444  62.6%  +2.19
+      ONE  moneta      716  62.0%  +1.10
+      ONE  pulap      1599  70.5%  +2.42
+      ONE odrzucone z braku miejsca/pieniedzy: 1599 w 35 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7312 (x0,25: 2112), wypelnione 527 = 7.2% | FNL na gielde 68400 (x0,25: 7924), wypelnione 850 = 1.2% | HYB na gielde 3676 (x0,25: 124), wypelnione 452 = 12.3%
+      srednio zarezerwowane 286 USDT | ONE z ustapieniem 638 (zdjetych zlecen 831) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            628  trafnosc 78.7%  sr. +8.46%
+      strefa: DEV  inne zlecenie stoi                   52  trafnosc 80.8%  sr. +5.66%
+      strefa: FNL  brak miejsca / pieniedzy           1202  trafnosc 76.4%  sr. +3.78%
+      strefa: FNL  inne zlecenie stoi                   53  trafnosc 73.6%  sr. +1.90%
+      strefa: HYB  blokada hybrydy                     183  trafnosc 48.6%  sr. -0.11%
+      strefa: HYB  brak miejsca / pieniedzy             64  trafnosc 65.6%  sr. +4.58%
+      strefa: HYB  inne zlecenie stoi                   62  trafnosc 58.1%  sr. +0.34%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       88  93.2%  +10.79
+      zlecenia: SNP na gielde 5140 (x0,25: 133), wypelnione 486 = 9.5%
+      srednio zarezerwowane 52 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             88  trafnosc 93.2%  sr. +10.79%
+  (czas wariantu 7 s)
+
+---------------- L2 kontrola: ONE zdejmuje LOSOWE (ziarno 2)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     4750 | rocznie  +52.1% | spadek  -12.9% | najg. mies   -4.1% | mies. na plus  73% | z otwartymi  -22.3% | WR 61.1% PF  1.46 TxPD 2.64 | trend    +383 | lata 2023:+55% 2024:+103% 2025:+30% 2026:+16% | 2025-10: -4.1%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +1588 USDT, 1546 tx, WR 67.5%, PF 2.20 | 2.   +1779 USDT, 2035 tx, WR 56.2%, PF 1.30 | srednia z 1% najgorszych tx -54.5 USDT
+  zrodla: DEV 517 tx WR 70% +1153 | FNL 834 tx WR 62% +313 | HYB 445 tx WR 46% -68 | ONE 1292 tx WR 57% +1351 | SNP 493 tx WR 74% +618
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      364  55.2%  +1.84
+      DEV  pulap         7  71.4%  +3.68
+      DEV  strefa      679  79.1%  +8.37
+      FNL  mnoz0       627  55.2%  +1.77
+      FNL  moneta      479  62.0%  +2.58
+      FNL  pulap        33  63.6%  +3.50
+      FNL  strefa     1238  76.0%  +3.69
+      HYB  moneta       89  48.3%  +1.39
+      HYB  strefa      317  53.6%  +0.91
+      ONE  mnoz0       444  62.6%  +2.18
+      ONE  moneta      722  61.4%  +1.02
+      ONE  pulap      1598  70.8%  +2.41
+      ONE odrzucone z braku miejsca/pieniedzy: 1598 w 35 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7265 (x0,25: 2079), wypelnione 524 = 7.2% | FNL na gielde 68204 (x0,25: 7950), wypelnione 867 = 1.3% | HYB na gielde 3654 (x0,25: 101), wypelnione 445 = 12.2%
+      srednio zarezerwowane 299 USDT | ONE z ustapieniem 633 (zdjetych zlecen 797) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            625  trafnosc 79.0%  sr. +8.57%
+      strefa: DEV  inne zlecenie stoi                   54  trafnosc 79.6%  sr. +6.04%
+      strefa: FNL  brak miejsca / pieniedzy           1182  trafnosc 76.1%  sr. +3.77%
+      strefa: FNL  inne zlecenie stoi                   56  trafnosc 73.2%  sr. +1.96%
+      strefa: HYB  blokada hybrydy                     189  trafnosc 48.1%  sr. -0.11%
+      strefa: HYB  brak miejsca / pieniedzy             66  trafnosc 66.7%  sr. +4.39%
+      strefa: HYB  inne zlecenie stoi                   62  trafnosc 56.5%  sr. +0.32%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       77  92.2%  +10.92
+      zlecenia: SNP na gielde 5145 (x0,25: 140), wypelnione 497 = 9.7%
+      srednio zarezerwowane 51 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             77  trafnosc 92.2%  sr. +10.92%
+  (czas wariantu 7 s)
+
+---------------- L3 kontrola: ONE zdejmuje LOSOWE (ziarno 3)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     4671 | rocznie  +51.4% | spadek  -13.1% | najg. mies   -4.3% | mies. na plus  73% | z otwartymi  -22.9% | WR 60.8% PF  1.45 TxPD 2.63 | trend    +382 | lata 2023:+56% 2024:+103% 2025:+31% 2026:+13% | 2025-10: -4.3%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +1557 USDT, 1552 tx, WR 67.5%, PF 2.17 | 2.   +1732 USDT, 2013 tx, WR 55.6%, PF 1.29 | srednia z 1% najgorszych tx -54.4 USDT
+  zrodla: DEV 519 tx WR 70% +1093 | FNL 824 tx WR 62% +363 | HYB 445 tx WR 46% -67 | ONE 1299 tx WR 57% +1288 | SNP 478 tx WR 73% +612
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      362  56.1%  +1.98
+      DEV  pulap         9  77.8%  +5.61
+      DEV  strefa      677  78.3%  +8.31
+      FNL  mnoz0       624  55.1%  +1.73
+      FNL  moneta      480  61.9%  +2.56
+      FNL  pulap        30  63.3%  +3.77
+      FNL  strefa     1253  75.9%  +3.71
+      HYB  moneta       89  48.3%  +1.36
+      HYB  strefa      317  53.9%  +0.94
+      ONE  mnoz0       443  62.3%  +2.14
+      ONE  moneta      720  61.7%  +1.00
+      ONE  pulap      1594  70.9%  +2.48
+      ONE odrzucone z braku miejsca/pieniedzy: 1594 w 35 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7285 (x0,25: 2070), wypelnione 528 = 7.2% | FNL na gielde 68214 (x0,25: 7734), wypelnione 854 = 1.3% | HYB na gielde 3659 (x0,25: 118), wypelnione 445 = 12.2%
+      srednio zarezerwowane 297 USDT | ONE z ustapieniem 631 (zdjetych zlecen 802) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            624  trafnosc 78.2%  sr. +8.50%
+      strefa: DEV  inne zlecenie stoi                   53  trafnosc 79.2%  sr. +6.10%
+      strefa: FNL  brak miejsca / pieniedzy           1199  trafnosc 76.1%  sr. +3.81%
+      strefa: FNL  inne zlecenie stoi                   54  trafnosc 70.4%  sr. +1.52%
+      strefa: HYB  blokada hybrydy                     189  trafnosc 48.1%  sr. -0.11%
+      strefa: HYB  brak miejsca / pieniedzy             66  trafnosc 66.7%  sr. +4.52%
+      strefa: HYB  inne zlecenie stoi                   62  trafnosc 58.1%  sr. +0.34%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       92  92.4%  +10.63
+      zlecenia: SNP na gielde 5127 (x0,25: 116), wypelnione 482 = 9.4%
+      srednio zarezerwowane 52 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             92  trafnosc 92.4%  sr. +10.63%
+  (czas wariantu 7 s)
+
+---------------- D  C + kolejka wg odleglosci
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     4629 | rocznie  +51.1% | spadek  -14.2% | najg. mies   -4.3% | mies. na plus  73% | z otwartymi  -23.3% | WR 60.9% PF  1.45 TxPD 2.67 | trend    +378 | lata 2023:+55% 2024:+108% 2025:+28% 2026:+12% | 2025-10: -4.3%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +1587 USDT, 1545 tx, WR 67.0%, PF 2.20 | 2.   +1664 USDT, 2076 tx, WR 56.3%, PF 1.28 | srednia z 1% najgorszych tx -56.0 USDT
+  zrodla: DEV 509 tx WR 70% +1016 | FNL 896 tx WR 62% +436 | HYB 464 tx WR 47% -63 | ONE 1268 tx WR 57% +1230 | SNP 484 tx WR 73% +633
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      382  56.0%  +2.29
+      DEV  strefa      674  78.3%  +8.22
+      FNL  mnoz0       626  55.1%  +1.61
+      FNL  moneta      479  62.0%  +2.71
+      FNL  pulap        26  46.2%  +1.11
+      FNL  strefa     1184  76.9%  +3.82
+      HYB  moneta       93  48.4%  +1.34
+      HYB  strefa      294  52.4%  +0.93
+      ONE  mnoz0       445  62.7%  +2.17
+      ONE  moneta      747  62.1%  +1.12
+      ONE  pulap      1596  70.7%  +2.43
+      ONE odrzucone z braku miejsca/pieniedzy: 1596 w 39 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 9467 (x0,25: 3930), wypelnione 511 = 5.4% | FNL na gielde 72654 (x0,25: 9187), wypelnione 922 = 1.3% | HYB na gielde 3675 (x0,25: 194), wypelnione 464 = 12.6%
+      srednio zarezerwowane 292 USDT | ONE z ustapieniem 617 (zdjetych zlecen 832) | zamian w kolejce 6845 (5.1/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            619  trafnosc 78.2%  sr. +8.44%
+      strefa: DEV  inne zlecenie stoi                   55  trafnosc 80.0%  sr. +5.75%
+      strefa: FNL  brak miejsca / pieniedzy           1146  trafnosc 77.4%  sr. +3.91%
+      strefa: FNL  inne zlecenie stoi                   38  trafnosc 63.2%  sr. +0.97%
+      strefa: HYB  blokada hybrydy                     193  trafnosc 47.7%  sr. -0.13%
+      strefa: HYB  brak miejsca / pieniedzy             43  trafnosc 69.8%  sr. +6.73%
+      strefa: HYB  inne zlecenie stoi                   58  trafnosc 55.2%  sr. +0.16%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       86  97.7%  +11.68
+      zlecenia: SNP na gielde 5241 (x0,25: 140), wypelnione 488 = 9.3%
+      srednio zarezerwowane 53 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 127 (0.1/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             86  trafnosc 97.7%  sr. +11.68%
+  (czas wariantu 13 s)
+
+================ ZESTAWIENIE [u100 / binance]
+  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg. | zwrot 1./2. pol. (% salda z poczatku polowy)
+  A  symulator jak dotad               |  6484 |  +65.4% | -13.2% | -25.9% | 61.9% | 1.53 | 2.74 |   +2254 / 69.6% |   +2762 / 56.0% |  -68.9 | +225.4% /  +84.9%
+  K  kontrola: rezerwacja bez kosztu   |  5730 |  +60.0% | -12.1% | -25.1% | 61.8% | 1.49 | 2.63 |   +2054 / 69.4% |   +2234 / 55.7% |  -67.3 | +205.4% /  +73.1%
+  B  jak na zywo (rezerwacja)          |  3394 |  +39.0% | -14.6% | -23.1% | 58.2% | 1.46 | 2.27 |    +833 / 62.3% |   +1291 / 55.5% |  -37.3 |  +83.3% /  +70.4%
+  C  ONE zdejmuje najdalsze            |  4471 |  +49.7% | -13.7% | -23.4% | 60.8% | 1.45 | 2.63 |   +1481 / 67.3% |   +1621 / 55.7% |  -52.6 | +148.1% /  +65.3%
+  L1 kontrola: ONE zdejmuje LOSOWE (zi |  4446 |  +49.4% | -13.1% | -23.0% | 60.7% | 1.44 | 2.64 |   +1481 / 67.1% |   +1596 / 55.7% |  -52.2 | +148.1% /  +64.3%
+  L2 kontrola: ONE zdejmuje LOSOWE (zi |  4750 |  +52.1% | -12.9% | -22.3% | 61.1% | 1.46 | 2.64 |   +1588 / 67.5% |   +1779 / 56.2% |  -54.5 | +158.8% /  +68.7%
+  L3 kontrola: ONE zdejmuje LOSOWE (zi |  4671 |  +51.4% | -13.1% | -22.9% | 60.8% | 1.45 | 2.63 |   +1557 / 67.5% |   +1732 / 55.6% |  -54.4 | +155.7% /  +67.7%
+  D  C + kolejka wg odleglosci         |  4629 |  +51.1% | -14.2% | -23.3% | 60.9% | 1.45 | 2.67 |   +1587 / 67.0% |   +1664 / 56.3% |  -56.0 | +158.7% /  +64.3%
+  PROG C wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. TAK/nie, trafnosc 1./2. pol. TAK/TAK, spadek nie glebszy TAK (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+  PROG D wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. TAK/nie, trafnosc 1./2. pol. TAK/TAK, spadek nie glebszy TAK (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+(czas 117 s)
+
+################################################################ wynik_zbr_rezerwacja_u100_gate.txt
+=== REZERWACJA ZLECEN: swiat u100, gielda gate, warianty A,K,B,C,L1,L2,L3,D
+=== SWIAT U100 (zasada na tamten dzien): gielda GATE, 2023-01-14..2026-09-30, nog DEV 1616, SNP 602, FNL 3225, ONE 4169, HYB 481; okres HYB 2025-02-24..2026-08-14 (czas 41 s)
+  swiat U100: ZBR jak live (obecny_2610, stop -90%), nog HYB 897
+  zlecenia zrodel: DEV w strefie 10292, nigdy 66634 | SNP w strefie 5247, nigdy 15177 | FNL w strefie 98709, nigdy 656677 | HYB w strefie 6158, nigdy 47
+  (swiat i zlecenia gotowe po 53 s)
+
+---------------- A  symulator jak dotad
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     7390 | rocznie  +71.3% | spadek  -15.7% | najg. mies   -6.3% | mies. na plus  76% | z otwartymi  -29.1% | WR 61.5% PF  1.45 TxPD 2.97 | trend    +590 | lata 2023:+85% 2024:+194% 2025:+13% 2026:+20% | 2025-10: -5.9%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +3405 USDT, 1675 tx, WR 70.3%, PF 2.71 | 2.   +2395 USDT, 2358 tx, WR 55.3%, PF 1.22 | srednia z 1% najgorszych tx -93.1 USDT
+  zrodla: DEV 568 tx WR 71% +2823 | FNL 1018 tx WR 68% +843 | HYB 603 tx WR 47% -91 | ONE 1320 tx WR 55% +1354 | SNP 524 tx WR 71% +871
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      405  52.6%  +0.66
+      DEV  pulap       643  75.1%  +7.02
+      FNL  mnoz0       672  55.7%  +1.69
+      FNL  moneta      593  59.4%  +1.89
+      FNL  pulap       942  72.3%  +3.53
+      HYB  hyb_blok    143  40.6%  -0.42
+      HYB  moneta       99  44.4%  +0.03
+      HYB  pulap        52  61.5%  +5.64
+      ONE  mnoz0       505  62.2%  +2.16
+      ONE  moneta      949  63.2%  +0.96
+      ONE  pulap      1395  70.3%  +2.44
+      ONE odrzucone z braku miejsca/pieniedzy: 1395 w 40 dniach z 1355 (3% dni)
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap        76  92.1%  +9.66
+  (czas wariantu 1 s)
+
+---------------- K  kontrola: rezerwacja bez kosztu
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     6450 | rocznie  +65.2% | spadek  -15.1% | najg. mies   -6.9% | mies. na plus  76% | z otwartymi  -30.1% | WR 61.6% PF  1.42 TxPD 2.97 | trend    +551 | lata 2023:+87% 2024:+173% 2025:+14% 2026:+11% | 2025-10: -6.9%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +3049 USDT, 1670 tx, WR 69.9%, PF 2.62 | 2.   +1849 USDT, 2354 tx, WR 55.7%, PF 1.19 | srednia z 1% najgorszych tx -87.6 USDT
+  zrodla: DEV 514 tx WR 70% +2035 | FNL 1090 tx WR 67% +1071 | HYB 545 tx WR 47% -98 | ONE 1349 tx WR 56% +1100 | SNP 526 tx WR 71% +791
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      408  54.2%  +1.09
+      DEV  pulap       594  72.7%  +6.72
+      DEV  strefa      100  83.0%  +7.22
+      FNL  mnoz0       672  55.1%  +1.50
+      FNL  moneta      524  61.3%  +2.23
+      FNL  pulap       899  72.7%  +3.72
+      FNL  strefa       40  47.5%  -2.29
+      HYB  moneta       92  41.3%  -0.31
+      HYB  pulap        44  65.9%  +7.08
+      HYB  strefa      215  45.6%  -0.18
+      ONE  mnoz0       506  61.9%  +2.08
+      ONE  moneta      950  62.0%  +0.86
+      ONE  pulap      1364  71.0%  +2.52
+      ONE odrzucone z braku miejsca/pieniedzy: 1364 w 39 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 8552 (x0,25: 0), wypelnione 1108 = 13.0% | FNL na gielde 85987 (x0,25: 0), wypelnione 1989 = 2.3% | HYB na gielde 4192 (x0,25: 0), wypelnione 590 = 14.1%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  inne zlecenie stoi                  100  trafnosc 83.0%  sr. +7.22%
+      strefa: FNL  inne zlecenie stoi                   40  trafnosc 47.5%  sr. -2.29%
+      strefa: HYB  blokada hybrydy                     133  trafnosc 39.1%  sr. -0.46%
+      strefa: HYB  inne zlecenie stoi                   82  trafnosc 56.1%  sr. +0.27%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap        74  90.5%  +9.61
+      zlecenia: SNP na gielde 5276 (x0,25: 0), wypelnione 600 = 11.4%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+  (czas wariantu 2 s)
+
+---------------- B  jak na zywo (rezerwacja)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     3863 | rocznie  +43.9% | spadek  -15.5% | najg. mies   -5.8% | mies. na plus  64% | z otwartymi  -23.5% | WR 58.8% PF  1.39 TxPD 2.56 | trend    +346 | lata 2023:+60% 2024:+82% 2025:+20% 2026:+10% | 2025-10: -0.6%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +1432 USDT, 1310 tx, WR 65.4%, PF 2.09 | 2.   +1084 USDT, 2154 tx, WR 54.8%, PF 1.21 | srednia z 1% najgorszych tx -52.0 USDT
+  zrodla: DEV 590 tx WR 68% +1033 | FNL 944 tx WR 66% +993 | HYB 558 tx WR 45% -67 | ONE 854 tx WR 46% +69 | SNP 518 tx WR 72% +488
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      367  54.5%  +1.11
+      DEV  pulap        30  40.0%  -0.37
+      DEV  strefa      629  78.2%  +8.05
+      FNL  mnoz0       654  55.2%  +1.48
+      FNL  moneta      472  58.5%  +1.88
+      FNL  pulap        29  72.4%  +4.41
+      FNL  strefa     1126  74.1%  +3.57
+      HYB  moneta       95  47.4%  +0.62
+      HYB  strefa      242  51.7%  +0.97
+      ONE  mnoz0       496  62.1%  +2.08
+      ONE  moneta      809  61.4%  +0.85
+      ONE  pulap      2010  70.9%  +2.57
+      ONE odrzucone z braku miejsca/pieniedzy: 2010 w 170 dniach z 1355 (13% dni)
+      zlecenia: DEV na gielde 7545 (x0,25: 2082), wypelnione 620 = 8.2% | FNL na gielde 68161 (x0,25: 6932), wypelnione 973 = 1.4% | HYB na gielde 4016 (x0,25: 127), wypelnione 560 = 13.9%
+      srednio zarezerwowane 249 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            579  trafnosc 78.8%  sr. +8.46%
+      strefa: DEV  inne zlecenie stoi                   50  trafnosc 72.0%  sr. +3.31%
+      strefa: FNL  brak miejsca / pieniedzy           1082  trafnosc 74.9%  sr. +3.76%
+      strefa: FNL  inne zlecenie stoi                   44  trafnosc 54.5%  sr. -1.19%
+      strefa: HYB  blokada hybrydy                     136  trafnosc 40.4%  sr. -0.47%
+      strefa: HYB  brak miejsca / pieniedzy             50  trafnosc 80.0%  sr. +5.81%
+      strefa: HYB  inne zlecenie stoi                   56  trafnosc 53.6%  sr. +0.14%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       78  91.0%  +10.80
+      zlecenia: SNP na gielde 5051 (x0,25: 130), wypelnione 522 = 10.3%
+      srednio zarezerwowane 45 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             78  trafnosc 91.0%  sr. +10.80%
+  (czas wariantu 7 s)
+
+---------------- C  ONE zdejmuje najdalsze
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     5246 | rocznie  +56.2% | spadek  -15.5% | najg. mies   -6.4% | mies. na plus  73% | z otwartymi  -29.4% | WR 60.9% PF  1.40 TxPD 3.01 | trend    +490 | lata 2023:+84% 2024:+136% 2025:+14% 2026:+6% | 2025-10: -6.4%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2457 USDT, 1642 tx, WR 69.0%, PF 2.46 | 2.   +1299 USDT, 2439 tx, WR 55.5%, PF 1.17 | srednia z 1% najgorszych tx -70.8 USDT
+  zrodla: DEV 546 tx WR 70% +1544 | FNL 918 tx WR 66% +663 | HYB 574 tx WR 45% -93 | ONE 1524 tx WR 57% +980 | SNP 519 tx WR 72% +661
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      402  55.7%  +1.03
+      DEV  pulap        15  46.7%  +0.56
+      DEV  strefa      653  74.7%  +7.39
+      FNL  miejsca       7  85.7%  +3.14
+      FNL  mnoz0       643  53.3%  +1.21
+      FNL  moneta      537  61.8%  +2.43
+      FNL  pulap        26  53.8%  +1.78
+      FNL  strefa     1094  73.1%  +3.45
+      HYB  moneta      103  43.7%  +0.28
+      HYB  strefa      215  53.0%  +1.18
+      ONE  miejsca      32  90.6%  +3.12
+      ONE  mnoz0       495  61.4%  +2.02
+      ONE  moneta      815  63.6%  +1.06
+      ONE  pulap      1303  69.5%  +2.42
+      ONE odrzucone z braku miejsca/pieniedzy: 1335 w 34 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7482 (x0,25: 1901), wypelnione 561 = 7.5% | FNL na gielde 68705 (x0,25: 6544), wypelnione 951 = 1.4% | HYB na gielde 4127 (x0,25: 116), wypelnione 579 = 14.0%
+      srednio zarezerwowane 324 USDT | ONE z ustapieniem 628 (zdjetych zlecen 872) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            598  trafnosc 74.7%  sr. +7.70%
+      strefa: DEV  inne zlecenie stoi                   55  trafnosc 74.5%  sr. +4.00%
+      strefa: FNL  brak miejsca / pieniedzy           1051  trafnosc 73.8%  sr. +3.64%
+      strefa: FNL  inne zlecenie stoi                   43  trafnosc 55.8%  sr. -1.17%
+      strefa: HYB  blokada hybrydy                     116  trafnosc 42.2%  sr. -0.43%
+      strefa: HYB  brak miejsca / pieniedzy             43  trafnosc 76.7%  sr. +6.66%
+      strefa: HYB  inne zlecenie stoi                   56  trafnosc 57.1%  sr. +0.29%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       77  90.9%  +10.65
+      zlecenia: SNP na gielde 5047 (x0,25: 107), wypelnione 523 = 10.4%
+      srednio zarezerwowane 64 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             77  trafnosc 90.9%  sr. +10.65%
+  (czas wariantu 7 s)
+
+---------------- L1 kontrola: ONE zdejmuje LOSOWE (ziarno 1)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     5233 | rocznie  +56.1% | spadek  -15.7% | najg. mies   -6.8% | mies. na plus  73% | z otwartymi  -29.2% | WR 60.8% PF  1.41 TxPD 2.96 | trend    +491 | lata 2023:+82% 2024:+136% 2025:+15% 2026:+6% | 2025-10: -6.8%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2452 USDT, 1655 tx, WR 69.0%, PF 2.45 | 2.   +1289 USDT, 2360 tx, WR 55.1%, PF 1.17 | srednia z 1% najgorszych tx -69.1 USDT
+  zrodla: DEV 546 tx WR 69% +1503 | FNL 921 tx WR 66% +634 | HYB 499 tx WR 43% -100 | ONE 1528 tx WR 57% +1046 | SNP 521 tx WR 72% +659
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      405  55.6%  +0.90
+      DEV  pulap        16  50.0%  +1.62
+      DEV  strefa      649  75.0%  +7.47
+      FNL  mnoz0       650  53.7%  +1.27
+      FNL  moneta      536  61.8%  +2.44
+      FNL  pulap        27  66.7%  +3.93
+      FNL  strefa     1091  73.0%  +3.41
+      HYB  moneta       95  43.2%  +0.36
+      HYB  strefa      300  55.3%  +1.01
+      ONE  miejsca      21  95.2%  +4.03
+      ONE  mnoz0       499  61.5%  +2.07
+      ONE  moneta      825  63.9%  +1.06
+      ONE  pulap      1296  69.5%  +2.43
+      ONE odrzucone z braku miejsca/pieniedzy: 1317 w 34 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7458 (x0,25: 1879), wypelnione 562 = 7.5% | FNL na gielde 68877 (x0,25: 6181), wypelnione 948 = 1.4% | HYB na gielde 3476 (x0,25: 126), wypelnione 502 = 14.4%
+      srednio zarezerwowane 319 USDT | ONE z ustapieniem 637 (zdjetych zlecen 813) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            600  trafnosc 75.3%  sr. +7.80%
+      strefa: DEV  inne zlecenie stoi                   49  trafnosc 71.4%  sr. +3.43%
+      strefa: FNL  brak miejsca / pieniedzy           1047  trafnosc 73.9%  sr. +3.61%
+      strefa: FNL  inne zlecenie stoi                   44  trafnosc 50.0%  sr. -1.43%
+      strefa: HYB  blokada hybrydy                     198  trafnosc 48.5%  sr. -0.11%
+      strefa: HYB  brak miejsca / pieniedzy             43  trafnosc 81.4%  sr. +7.00%
+      strefa: HYB  inne zlecenie stoi                   59  trafnosc 59.3%  sr. +0.38%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       75  92.0%  +10.98
+      zlecenia: SNP na gielde 5046 (x0,25: 114), wypelnione 525 = 10.4%
+      srednio zarezerwowane 64 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             75  trafnosc 92.0%  sr. +10.98%
+  (czas wariantu 7 s)
+
+---------------- L2 kontrola: ONE zdejmuje LOSOWE (ziarno 2)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     5365 | rocznie  +57.2% | spadek  -15.6% | najg. mies   -6.6% | mies. na plus  73% | z otwartymi  -29.1% | WR 61.1% PF  1.42 TxPD 2.94 | trend    +490 | lata 2023:+84% 2024:+136% 2025:+15% 2026:+7% | 2025-10: -6.6%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2478 USDT, 1643 tx, WR 69.0%, PF 2.48 | 2.   +1397 USDT, 2347 tx, WR 55.6%, PF 1.19 | srednia z 1% najgorszych tx -69.6 USDT
+  zrodla: DEV 551 tx WR 70% +1721 | FNL 923 tx WR 66% +616 | HYB 462 tx WR 43% -98 | ONE 1531 tx WR 57% +957 | SNP 523 tx WR 72% +679
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      401  55.4%  +1.05
+      DEV  pulap        15  53.3%  +0.95
+      DEV  strefa      649  74.9%  +7.40
+      FNL  miejsca       7  85.7%  +2.58
+      FNL  mnoz0       642  53.6%  +1.24
+      FNL  moneta      539  61.6%  +2.40
+      FNL  pulap        31  61.3%  +3.09
+      FNL  strefa     1083  72.8%  +3.40
+      HYB  moneta       94  43.6%  +0.35
+      HYB  strefa      335  54.0%  +0.83
+      ONE  miejsca      30  86.7%  +3.34
+      ONE  mnoz0       490  61.0%  +1.97
+      ONE  moneta      815  63.6%  +1.04
+      ONE  pulap      1303  69.8%  +2.46
+      ONE odrzucone z braku miejsca/pieniedzy: 1333 w 33 dniach z 1355 (2% dni)
+      zlecenia: DEV na gielde 7449 (x0,25: 1815), wypelnione 566 = 7.6% | FNL na gielde 68963 (x0,25: 6266), wypelnione 961 = 1.4% | HYB na gielde 3021 (x0,25: 104), wypelnione 468 = 15.5%
+      srednio zarezerwowane 320 USDT | ONE z ustapieniem 635 (zdjetych zlecen 800) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            595  trafnosc 75.0%  sr. +7.74%
+      strefa: DEV  inne zlecenie stoi                   54  trafnosc 74.1%  sr. +3.71%
+      strefa: FNL  brak miejsca / pieniedzy           1040  trafnosc 73.5%  sr. +3.59%
+      strefa: FNL  inne zlecenie stoi                   43  trafnosc 55.8%  sr. -1.28%
+      strefa: HYB  blokada hybrydy                     237  trafnosc 48.5%  sr. -0.15%
+      strefa: HYB  brak miejsca / pieniedzy             38  trafnosc 81.6%  sr. +7.75%
+      strefa: HYB  inne zlecenie stoi                   60  trafnosc 58.3%  sr. +0.32%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       73  91.8%  +11.04
+      zlecenia: SNP na gielde 5057 (x0,25: 127), wypelnione 527 = 10.4%
+      srednio zarezerwowane 65 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             73  trafnosc 91.8%  sr. +11.04%
+  (czas wariantu 6 s)
+
+---------------- L3 kontrola: ONE zdejmuje LOSOWE (ziarno 3)
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     5334 | rocznie  +56.9% | spadek  -15.5% | najg. mies   -6.6% | mies. na plus  73% | z otwartymi  -30.0% | WR 60.8% PF  1.41 TxPD 2.97 | trend    +490 | lata 2023:+84% 2024:+138% 2025:+14% 2026:+7% | 2025-10: -6.6%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2512 USDT, 1651 tx, WR 68.9%, PF 2.48 | 2.   +1333 USDT, 2373 tx, WR 55.1%, PF 1.18 | srednia z 1% najgorszych tx -67.0 USDT
+  zrodla: DEV 543 tx WR 70% +1660 | FNL 925 tx WR 66% +612 | HYB 498 tx WR 43% -101 | ONE 1535 tx WR 57% +1021 | SNP 523 tx WR 72% +653
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      402  55.2%  +0.93
+      DEV  pulap        21  52.4%  +1.20
+      DEV  strefa      650  75.1%  +7.51
+      FNL  mnoz0       650  54.0%  +1.36
+      FNL  moneta      530  61.1%  +2.28
+      FNL  pulap        28  60.7%  +2.71
+      FNL  strefa     1092  73.3%  +3.48
+      HYB  moneta       94  42.6%  +0.11
+      HYB  strefa      302  55.3%  +1.05
+      ONE  miejsca      21  95.2%  +4.03
+      ONE  mnoz0       495  61.4%  +2.05
+      ONE  moneta      824  63.5%  +0.99
+      ONE  pulap      1294  69.8%  +2.47
+      ONE odrzucone z braku miejsca/pieniedzy: 1315 w 34 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 7459 (x0,25: 1894), wypelnione 564 = 7.6% | FNL na gielde 68666 (x0,25: 6801), wypelnione 953 = 1.4% | HYB na gielde 3469 (x0,25: 99), wypelnione 501 = 14.4%
+      srednio zarezerwowane 327 USDT | ONE z ustapieniem 648 (zdjetych zlecen 809) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            595  trafnosc 75.1%  sr. +7.89%
+      strefa: DEV  inne zlecenie stoi                   55  trafnosc 74.5%  sr. +3.50%
+      strefa: FNL  brak miejsca / pieniedzy           1047  trafnosc 73.9%  sr. +3.66%
+      strefa: FNL  inne zlecenie stoi                   45  trafnosc 57.8%  sr. -0.61%
+      strefa: HYB  blokada hybrydy                     199  trafnosc 48.7%  sr. -0.10%
+      strefa: HYB  brak miejsca / pieniedzy             45  trafnosc 80.0%  sr. +7.07%
+      strefa: HYB  inne zlecenie stoi                   58  trafnosc 58.6%  sr. +0.32%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       73  91.8%  +10.87
+      zlecenia: SNP na gielde 5055 (x0,25: 131), wypelnione 527 = 10.4%
+      srednio zarezerwowane 62 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             73  trafnosc 91.8%  sr. +10.87%
+  (czas wariantu 6 s)
+
+---------------- D  C + kolejka wg odleglosci
+KH+T10 (glowny z HYB 70 + SNP 20 + trend 10, jak live) | saldo     5216 | rocznie  +56.0% | spadek  -15.7% | najg. mies   -6.0% | mies. na plus  73% | z otwartymi  -29.1% | WR 60.8% PF  1.39 TxPD 3.03 | trend    +481 | lata 2023:+83% 2024:+137% 2025:+14% 2026:+5% | 2025-10: -5.6%
+  polowy (bez trendu, podzial 2024-11-15): 1.   +2402 USDT, 1681 tx, WR 68.7%, PF 2.37 | 2.   +1332 USDT, 2428 tx, WR 55.4%, PF 1.17 | srednia z 1% najgorszych tx -69.9 USDT
+  zrodla: DEV 542 tx WR 71% +1466 | FNL 989 tx WR 65% +796 | HYB 563 tx WR 44% -95 | ONE 1489 tx WR 57% +898 | SNP 526 tx WR 72% +669
+  koszyk DEV+FNL+ONE+HYB: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      428  55.6%  +1.18
+      DEV  strefa      644  74.4%  +7.22
+      FNL  miejsca       8  87.5%  +3.64
+      FNL  mnoz0       656  54.7%  +1.38
+      FNL  moneta      530  60.4%  +2.27
+      FNL  pulap        22  50.0%  +2.16
+      FNL  strefa     1020  74.7%  +3.62
+      HYB  moneta      102  45.1%  +0.68
+      HYB  strefa      228  54.4%  +1.00
+      ONE  miejsca      27  88.9%  +3.19
+      ONE  mnoz0       494  61.3%  +2.01
+      ONE  moneta      858  63.2%  +1.11
+      ONE  pulap      1301  70.1%  +2.48
+      ONE odrzucone z braku miejsca/pieniedzy: 1328 w 37 dniach z 1355 (3% dni)
+      zlecenia: DEV na gielde 9608 (x0,25: 3763), wypelnione 544 = 5.7% | FNL na gielde 73706 (x0,25: 8067), wypelnione 1019 = 1.4% | HYB na gielde 4047 (x0,25: 177), wypelnione 567 = 14.0%
+      srednio zarezerwowane 319 USDT | ONE z ustapieniem 599 (zdjetych zlecen 819) | zamian w kolejce 7343 (5.5/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            588  trafnosc 74.5%  sr. +7.61%
+      strefa: DEV  inne zlecenie stoi                   56  trafnosc 73.2%  sr. +3.11%
+      strefa: FNL  brak miejsca / pieniedzy            977  trafnosc 75.8%  sr. +3.83%
+      strefa: FNL  inne zlecenie stoi                   43  trafnosc 48.8%  sr. -1.20%
+      strefa: HYB  blokada hybrydy                     138  trafnosc 50.0%  sr. -0.17%
+      strefa: HYB  brak miejsca / pieniedzy             40  trafnosc 65.0%  sr. +5.77%
+      strefa: HYB  inne zlecenie stoi                   50  trafnosc 58.0%  sr. +0.40%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa       71  94.4%  +12.33
+      zlecenia: SNP na gielde 5155 (x0,25: 136), wypelnione 529 = 10.3%
+      srednio zarezerwowane 64 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 123 (0.1/dzien)
+      strefa: SNP  brak miejsca / pieniedzy             71  trafnosc 94.4%  sr. +12.33%
+  (czas wariantu 12 s)
+
+================ ZESTAWIENIE [u100 / gate]
+  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg. | zwrot 1./2. pol. (% salda z poczatku polowy)
+  A  symulator jak dotad               |  7390 |  +71.3% | -15.7% | -29.1% | 61.5% | 1.45 | 2.97 |   +3405 / 70.3% |   +2395 / 55.3% |  -93.1 | +340.5% /  +54.4%
+  K  kontrola: rezerwacja bez kosztu   |  6450 |  +65.2% | -15.1% | -30.1% | 61.6% | 1.42 | 2.97 |   +3049 / 69.9% |   +1849 / 55.7% |  -87.6 | +304.9% /  +45.7%
+  B  jak na zywo (rezerwacja)          |  3863 |  +43.9% | -15.5% | -23.5% | 58.8% | 1.39 | 2.56 |   +1432 / 65.4% |   +1084 / 54.8% |  -52.0 | +143.2% /  +44.6%
+  C  ONE zdejmuje najdalsze            |  5246 |  +56.2% | -15.5% | -29.4% | 60.9% | 1.40 | 3.01 |   +2457 / 69.0% |   +1299 / 55.5% |  -70.8 | +245.7% /  +37.6%
+  L1 kontrola: ONE zdejmuje LOSOWE (zi |  5233 |  +56.1% | -15.7% | -29.2% | 60.8% | 1.41 | 2.96 |   +2452 / 69.0% |   +1289 / 55.1% |  -69.1 | +245.2% /  +37.4%
+  L2 kontrola: ONE zdejmuje LOSOWE (zi |  5365 |  +57.2% | -15.6% | -29.1% | 61.1% | 1.42 | 2.94 |   +2478 / 69.0% |   +1397 / 55.6% |  -69.6 | +247.8% /  +40.2%
+  L3 kontrola: ONE zdejmuje LOSOWE (zi |  5334 |  +56.9% | -15.5% | -30.0% | 60.8% | 1.41 | 2.97 |   +2512 / 68.9% |   +1333 / 55.1% |  -67.0 | +251.2% /  +37.9%
+  D  C + kolejka wg odleglosci         |  5216 |  +56.0% | -15.7% | -29.1% | 60.8% | 1.39 | 3.03 |   +2402 / 68.7% |   +1332 / 55.4% |  -69.9 | +240.2% /  +39.2%
+  PROG C wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. TAK/nie, trafnosc 1./2. pol. TAK/TAK, spadek nie glebszy TAK (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+  PROG D wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. TAK/nie, trafnosc 1./2. pol. TAK/TAK, spadek nie glebszy nie (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+(czas 101 s)
+
+################################################################ wynik_zbr_rezerwacja_mlode_binance.txt
+=== REZERWACJA ZLECEN: swiat mlode, gielda binance, warianty A,K,B,C,L1,L2,L3,D
+=== SWIAT U100 (zasada na tamten dzien): gielda BINANCE, 2025-02-20..2026-09-30, nog DEV 2562, SNP 267, FNL 4577, ONE 6193, HYB 562; okres HYB 2025-02-24..2026-08-14 (czas 76 s)
+  swiat MLODE: HYM jak live, nog 3540; odniesienie 29.10 (KHM+T10, HYM NAJLEPSZE stawka 1,0 bez pauzy): Binance saldo 1538 / +30,7% / WR 53,3% / PF 1,19 / TxPD 4,89; Gate 1340 / +19,9% / WR 53,1% / PF 1,11 / TxPD 5,17
+  zlecenia zrodel: DEV w strefie 8382, nigdy 43999 | SNP w strefie 3061, nigdy 9861 | FNL w strefie 101244, nigdy 656166 | HYB w strefie 4411, nigdy 22
+  (swiat i zlecenia gotowe po 98 s)
+
+---------------- A  symulator jak dotad
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1538 | rocznie  +30.7% | spadek  -10.9% | najg. mies   -5.0% | mies. na plus  70% | z otwartymi  -19.4% | WR 53.3% PF  1.19 TxPD 4.89 | trend     +89 | lata 2025:+23% 2026:+25% | 2025-10: -5.0%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +179 USDT, 1630 tx, WR 53.0%, PF 1.15 | 2.    +271 USDT, 1244 tx, WR 53.7%, PF 1.23 | srednia z 1% najgorszych tx -16.2 USDT
+  zrodla: DEV 211 tx WR 55% -8 | FNL 303 tx WR 62% +59 | HYB 332 tx WR 54% +7 | HYM 1350 tx WR 53% +84 | ONE 570 tx WR 44% +200 | SNP 108 tx WR 81% +109
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      144  51.4%  +1.96
+      DEV  pulap       103  88.3%  +9.94
+      FNL  mnoz0       170  71.8%  +5.34
+      FNL  moneta      274  53.3%  +1.05
+      FNL  pulap       242  81.4%  +2.66
+      HYB  moneta       72  52.8%  +1.54
+      HYB  pulap        42  71.4%  +6.07
+      HYM  moneta     2073  52.4%  +0.32
+      HYM  pulap       117  60.7%  +2.79
+      ONE  mnoz0        83  68.7%  +5.04
+      ONE  moneta      304  49.7%  -0.87
+      ONE  pulap       490  64.7%  +0.57
+      ONE odrzucone z braku miejsca/pieniedzy: 490 w 12 dniach z 587 (2% dni)
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap         6  83.3%  +12.22
+  (czas wariantu 0 s)
+
+---------------- K  kontrola: rezerwacja bez kosztu
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1449 | rocznie  +25.9% | spadek  -10.6% | najg. mies   -4.7% | mies. na plus  65% | z otwartymi  -19.5% | WR 53.3% PF  1.16 TxPD 4.81 | trend     +82 | lata 2025:+21% 2026:+20% | 2025-10: -4.7%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +162 USDT, 1604 tx, WR 53.1%, PF 1.14 | 2.    +205 USDT, 1225 tx, WR 53.5%, PF 1.17 | srednia z 1% najgorszych tx -16.8 USDT
+  zrodla: DEV 194 tx WR 55% +15 | FNL 309 tx WR 61% +13 | HYB 302 tx WR 53% +3 | HYM 1349 tx WR 53% +85 | ONE 569 tx WR 44% +143 | SNP 106 tx WR 80% +107
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      134  49.3%  +1.14
+      DEV  pulap       104  88.5%  +9.83
+      DEV  strefa       26  57.7%  -0.97
+      FNL  mnoz0       172  72.1%  +5.39
+      FNL  moneta      247  52.6%  +1.48
+      FNL  pulap       248  79.8%  +2.31
+      FNL  strefa       13  76.9%  +1.97
+      HYB  moneta       60  51.7%  +1.44
+      HYB  pulap        36  69.4%  +6.93
+      HYB  strefa       48  62.5%  +1.15
+      HYM  moneta     2074  52.5%  +0.33
+      HYM  pulap       117  60.7%  +2.72
+      ONE  mnoz0        84  69.0%  +5.16
+      ONE  moneta      293  49.8%  -0.27
+      ONE  pulap       501  63.9%  +0.35
+      ONE odrzucone z braku miejsca/pieniedzy: 501 w 11 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7629 (x0,25: 0), wypelnione 298 = 3.9% | FNL na gielde 89329 (x0,25: 0), wypelnione 557 = 0.6% | HYB na gielde 3493 (x0,25: 0), wypelnione 338 = 9.7%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  inne zlecenie stoi                   26  trafnosc 57.7%  sr. -0.97%
+      strefa: FNL  inne zlecenie stoi                   13  trafnosc 76.9%  sr. +1.97%
+      strefa: HYB  inne zlecenie stoi                   48  trafnosc 62.5%  sr. +1.15%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap         8  87.5%  +11.48
+      zlecenia: SNP na gielde 3079 (x0,25: 0), wypelnione 114 = 3.7%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+  (czas wariantu 2 s)
+
+---------------- B  jak na zywo (rezerwacja)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1525 | rocznie  +29.9% | spadek  -13.0% | najg. mies   -3.5% | mies. na plus  60% | z otwartymi  -19.3% | WR 53.7% PF  1.21 TxPD 4.39 | trend     +82 | lata 2025:+22% 2026:+25% | 2025-10: -2.7%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +168 USDT, 1445 tx, WR 53.6%, PF 1.16 | 2.    +275 USDT, 1137 tx, WR 53.7%, PF 1.25 | srednia z 1% najgorszych tx -16.9 USDT
+  zrodla: DEV 221 tx WR 60% +51 | FNL 307 tx WR 61% +122 | HYB 314 tx WR 55% +6 | HYM 1208 tx WR 52% +54 | ONE 422 tx WR 41% +102 | SNP 110 tx WR 80% +107
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      120  47.5%  +1.17
+      DEV  pulap        18  83.3%  +6.97
+      DEV  strefa       99  78.8%  +7.83
+      FNL  mnoz0       175  70.9%  +5.14
+      FNL  moneta      218  50.5%  +1.24
+      FNL  strefa      286  81.1%  +2.65
+      HYB  moneta       56  46.4%  +1.11
+      HYB  pulap         9   0.0%  -3.45
+      HYB  strefa       67  71.6%  +4.58
+      HYM  moneta     1832  53.2%  +0.39
+      HYM  pulap       500  53.4%  +0.83
+      ONE  mnoz0        82  68.3%  +5.01
+      ONE  moneta      292  48.3%  -0.66
+      ONE  pulap       651  61.9%  +0.77
+      ONE odrzucone z braku miejsca/pieniedzy: 651 w 62 dniach z 587 (11% dni)
+      zlecenia: DEV na gielde 7301 (x0,25: 1599), wypelnione 239 = 3.3% | FNL na gielde 71002 (x0,25: 8741), wypelnione 310 = 0.4% | HYB na gielde 3464 (x0,25: 181), wypelnione 323 = 9.3%
+      srednio zarezerwowane 130 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             83  trafnosc 83.1%  sr. +9.53%
+      strefa: DEV  inne zlecenie stoi                   16  trafnosc 56.2%  sr. -0.98%
+      strefa: FNL  brak miejsca / pieniedzy            271  trafnosc 81.5%  sr. +2.69%
+      strefa: FNL  inne zlecenie stoi                   15  trafnosc 73.3%  sr. +1.88%
+      strefa: HYB  brak miejsca / pieniedzy             39  trafnosc 79.5%  sr. +7.05%
+      strefa: HYB  inne zlecenie stoi                   28  trafnosc 60.7%  sr. +1.16%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3069 (x0,25: 21), wypelnione 110 = 3.6%
+      srednio zarezerwowane 12 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              4  trafnosc 100.0%  sr. +16.23%
+  (czas wariantu 7 s)
+
+---------------- C  ONE zdejmuje najdalsze
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1437 | rocznie  +25.2% | spadek  -11.7% | najg. mies   -4.2% | mies. na plus  65% | z otwartymi  -20.0% | WR 53.3% PF  1.16 TxPD 4.59 | trend     +83 | lata 2025:+19% 2026:+21% | 2025-10: -4.2%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +143 USDT, 1507 tx, WR 53.1%, PF 1.13 | 2.    +211 USDT, 1194 tx, WR 53.5%, PF 1.19 | srednia z 1% najgorszych tx -16.4 USDT
+  zrodla: DEV 203 tx WR 58% +22 | FNL 284 tx WR 59% -0 | HYB 312 tx WR 54% +5 | HYM 1196 tx WR 52% +46 | ONE 597 tx WR 45% +176 | SNP 109 tx WR 80% +105
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      134  50.7%  +1.47
+      DEV  pulap         5  80.0%  +4.57
+      DEV  strefa      116  79.3%  +7.41
+      FNL  mnoz0       170  71.8%  +5.31
+      FNL  moneta      254  53.1%  +1.48
+      FNL  strefa      278  80.9%  +2.79
+      HYB  moneta       60  48.3%  +1.30
+      HYB  strefa       70  67.1%  +4.10
+      HYM  moneta     1812  53.0%  +0.36
+      HYM  pulap       532  54.1%  +0.92
+      ONE  mnoz0        84  69.0%  +5.14
+      ONE  moneta      280  49.3%  -0.59
+      ONE  pulap       486  63.4%  +0.46
+      ONE odrzucone z braku miejsca/pieniedzy: 486 w 12 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7286 (x0,25: 1608), wypelnione 208 = 2.9% | FNL na gielde 70790 (x0,25: 8603), wypelnione 287 = 0.4% | HYB na gielde 3382 (x0,25: 163), wypelnione 316 = 9.3%
+      srednio zarezerwowane 126 USDT | ONE z ustapieniem 165 (zdjetych zlecen 241) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            101  trafnosc 83.2%  sr. +8.69%
+      strefa: DEV  inne zlecenie stoi                   15  trafnosc 53.3%  sr. -1.18%
+      strefa: FNL  brak miejsca / pieniedzy            263  trafnosc 81.4%  sr. +2.84%
+      strefa: FNL  inne zlecenie stoi                   15  trafnosc 73.3%  sr. +1.91%
+      strefa: HYB  brak miejsca / pieniedzy             43  trafnosc 69.8%  sr. +5.83%
+      strefa: HYB  inne zlecenie stoi                   27  trafnosc 63.0%  sr. +1.33%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa        5  100.0%  +8.37
+      zlecenia: SNP na gielde 3067 (x0,25: 16), wypelnione 109 = 3.6%
+      srednio zarezerwowane 12 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              5  trafnosc 100.0%  sr. +8.37%
+  (czas wariantu 7 s)
+
+---------------- L1 kontrola: ONE zdejmuje LOSOWE (ziarno 1)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1427 | rocznie  +24.7% | spadek  -11.3% | najg. mies   -4.2% | mies. na plus  65% | z otwartymi  -20.0% | WR 53.4% PF  1.16 TxPD 4.59 | trend     +82 | lata 2025:+20% 2026:+19% | 2025-10: -4.2%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +149 USDT, 1505 tx, WR 53.3%, PF 1.14 | 2.    +196 USDT, 1196 tx, WR 53.4%, PF 1.18 | srednia z 1% najgorszych tx -16.4 USDT
+  zrodla: DEV 203 tx WR 58% +22 | FNL 283 tx WR 59% -10 | HYB 312 tx WR 55% +7 | HYM 1195 tx WR 52% +43 | ONE 599 tx WR 46% +177 | SNP 109 tx WR 80% +106
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      134  50.7%  +1.47
+      DEV  strefa      117  79.5%  +7.32
+      FNL  mnoz0       170  71.8%  +5.31
+      FNL  moneta      252  52.8%  +1.44
+      FNL  strefa      282  81.2%  +2.83
+      HYB  moneta       60  48.3%  +1.30
+      HYB  pulap         5   0.0%  -3.12
+      HYB  strefa       69  66.7%  +4.02
+      HYM  moneta     1812  53.0%  +0.37
+      HYM  pulap       533  53.8%  +0.89
+      ONE  mnoz0        84  69.0%  +5.14
+      ONE  moneta      278  48.9%  -0.61
+      ONE  pulap       486  63.4%  +0.44
+      ONE odrzucone z braku miejsca/pieniedzy: 486 w 12 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7289 (x0,25: 1596), wypelnione 207 = 2.8% | FNL na gielde 70827 (x0,25: 8526), wypelnione 285 = 0.4% | HYB na gielde 3395 (x0,25: 173), wypelnione 317 = 9.3%
+      srednio zarezerwowane 127 USDT | ONE z ustapieniem 166 (zdjetych zlecen 229) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            102  trafnosc 83.3%  sr. +8.57%
+      strefa: DEV  inne zlecenie stoi                   15  trafnosc 53.3%  sr. -1.18%
+      strefa: FNL  brak miejsca / pieniedzy            267  trafnosc 81.6%  sr. +2.87%
+      strefa: FNL  inne zlecenie stoi                   15  trafnosc 73.3%  sr. +2.12%
+      strefa: HYB  brak miejsca / pieniedzy             43  trafnosc 69.8%  sr. +5.72%
+      strefa: HYB  inne zlecenie stoi                   26  trafnosc 61.5%  sr. +1.21%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa        5  100.0%  +12.86
+      zlecenia: SNP na gielde 3066 (x0,25: 18), wypelnione 109 = 3.6%
+      srednio zarezerwowane 12 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              5  trafnosc 100.0%  sr. +12.86%
+  (czas wariantu 7 s)
+
+---------------- L2 kontrola: ONE zdejmuje LOSOWE (ziarno 2)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1424 | rocznie  +24.6% | spadek  -11.9% | najg. mies   -4.4% | mies. na plus  65% | z otwartymi  -20.0% | WR 53.3% PF  1.16 TxPD 4.60 | trend     +83 | lata 2025:+19% 2026:+20% | 2025-10: -4.4%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +141 USDT, 1508 tx, WR 53.1%, PF 1.13 | 2.    +201 USDT, 1199 tx, WR 53.5%, PF 1.18 | srednia z 1% najgorszych tx -16.5 USDT
+  zrodla: DEV 204 tx WR 58% +15 | FNL 282 tx WR 59% -9 | HYB 313 tx WR 54% +5 | HYM 1201 tx WR 52% +51 | ONE 598 tx WR 46% +173 | SNP 109 tx WR 80% +107
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      134  50.7%  +1.47
+      DEV  pulap         5  80.0%  +4.57
+      DEV  strefa      115  80.0%  +7.49
+      FNL  mnoz0       169  71.6%  +5.28
+      FNL  moneta      254  53.1%  +1.50
+      FNL  strefa      281  81.1%  +2.83
+      HYB  moneta       60  48.3%  +1.30
+      HYB  strefa       69  69.6%  +4.35
+      HYM  moneta     1822  53.1%  +0.39
+      HYM  pulap       517  53.6%  +0.81
+      ONE  mnoz0        84  69.0%  +5.14
+      ONE  moneta      278  48.9%  -0.61
+      ONE  pulap       487  63.0%  +0.41
+      ONE odrzucone z braku miejsca/pieniedzy: 487 w 11 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7288 (x0,25: 1594), wypelnione 209 = 2.9% | FNL na gielde 70824 (x0,25: 8563), wypelnione 285 = 0.4% | HYB na gielde 3393 (x0,25: 163), wypelnione 317 = 9.3%
+      srednio zarezerwowane 126 USDT | ONE z ustapieniem 174 (zdjetych zlecen 232) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            100  trafnosc 84.0%  sr. +8.79%
+      strefa: DEV  inne zlecenie stoi                   15  trafnosc 53.3%  sr. -1.18%
+      strefa: FNL  brak miejsca / pieniedzy            266  trafnosc 81.6%  sr. +2.88%
+      strefa: FNL  inne zlecenie stoi                   15  trafnosc 73.3%  sr. +1.91%
+      strefa: HYB  brak miejsca / pieniedzy             44  trafnosc 70.5%  sr. +5.83%
+      strefa: HYB  inne zlecenie stoi                   25  trafnosc 68.0%  sr. +1.75%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa        5  100.0%  +12.86
+      zlecenia: SNP na gielde 3066 (x0,25: 18), wypelnione 109 = 3.6%
+      srednio zarezerwowane 12 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              5  trafnosc 100.0%  sr. +12.86%
+  (czas wariantu 7 s)
+
+---------------- L3 kontrola: ONE zdejmuje LOSOWE (ziarno 3)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1446 | rocznie  +25.7% | spadek  -11.8% | najg. mies   -3.9% | mies. na plus  65% | z otwartymi  -20.0% | WR 53.5% PF  1.16 TxPD 4.60 | trend     +82 | lata 2025:+20% 2026:+20% | 2025-10: -3.9%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +154 USDT, 1508 tx, WR 53.3%, PF 1.14 | 2.    +210 USDT, 1197 tx, WR 53.7%, PF 1.18 | srednia z 1% najgorszych tx -16.6 USDT
+  zrodla: DEV 201 tx WR 58% +29 | FNL 285 tx WR 59% -3 | HYB 314 tx WR 54% +4 | HYM 1200 tx WR 53% +57 | ONE 592 tx WR 45% +166 | SNP 113 tx WR 81% +110
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      134  50.7%  +1.47
+      DEV  pulap         6  83.3%  +6.02
+      DEV  strefa      117  79.5%  +7.41
+      FNL  mnoz0       171  71.9%  +5.33
+      FNL  moneta      251  52.6%  +1.41
+      FNL  strefa      280  81.1%  +2.81
+      HYB  moneta       62  48.4%  +1.26
+      HYB  strefa       66  68.2%  +4.31
+      HYM  moneta     1808  53.1%  +0.39
+      HYM  pulap       532  52.8%  +0.72
+      ONE  mnoz0        84  69.0%  +5.14
+      ONE  moneta      279  49.1%  -0.60
+      ONE  pulap       492  63.4%  +0.48
+      ONE odrzucone z braku miejsca/pieniedzy: 492 w 12 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7274 (x0,25: 1584), wypelnione 207 = 2.8% | FNL na gielde 70772 (x0,25: 8623), wypelnione 287 = 0.4% | HYB na gielde 3394 (x0,25: 182), wypelnione 318 = 9.4%
+      srednio zarezerwowane 127 USDT | ONE z ustapieniem 163 (zdjetych zlecen 222) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy            102  trafnosc 83.3%  sr. +8.68%
+      strefa: DEV  inne zlecenie stoi                   15  trafnosc 53.3%  sr. -1.18%
+      strefa: FNL  brak miejsca / pieniedzy            266  trafnosc 81.6%  sr. +2.86%
+      strefa: FNL  inne zlecenie stoi                   14  trafnosc 71.4%  sr. +1.88%
+      strefa: HYB  brak miejsca / pieniedzy             42  trafnosc 71.4%  sr. +6.02%
+      strefa: HYB  inne zlecenie stoi                   24  trafnosc 62.5%  sr. +1.32%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3072 (x0,25: 23), wypelnione 113 = 3.7%
+      srednio zarezerwowane 13 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              1  trafnosc 100.0%  sr. +13.98%
+  (czas wariantu 7 s)
+
+---------------- D  C + kolejka wg odleglosci
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1410 | rocznie  +23.8% | spadek  -12.3% | najg. mies   -4.6% | mies. na plus  60% | z otwartymi  -19.4% | WR 53.4% PF  1.15 TxPD 4.65 | trend     +83 | lata 2025:+18% 2026:+19% | 2025-10: -3.1%
+  polowy (bez trendu, podzial 2025-12-11): 1.    +135 USDT, 1527 tx, WR 53.3%, PF 1.12 | 2.    +192 USDT, 1207 tx, WR 53.4%, PF 1.17 | srednia z 1% najgorszych tx -16.5 USDT
+  zrodla: DEV 210 tx WR 59% +7 | FNL 300 tx WR 59% -19 | HYB 322 tx WR 54% +6 | HYM 1203 tx WR 52% +51 | ONE 593 tx WR 45% +179 | SNP 106 tx WR 79% +104
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      137  51.8%  +1.73
+      DEV  strefa      109  78.0%  +7.23
+      FNL  mnoz0       170  71.8%  +5.34
+      FNL  moneta      252  53.2%  +1.45
+      FNL  strefa      265  81.9%  +2.78
+      HYB  moneta       63  49.2%  +1.05
+      HYB  strefa       58  69.0%  +5.20
+      HYM  moneta     1821  53.3%  +0.40
+      HYM  pulap       516  52.9%  +0.72
+      ONE  mnoz0        84  67.9%  +4.81
+      ONE  moneta      284  49.3%  -0.66
+      ONE  pulap       486  63.6%  +0.50
+      ONE odrzucone z braku miejsca/pieniedzy: 486 w 11 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 8827 (x0,25: 2901), wypelnione 212 = 2.4% | FNL na gielde 75611 (x0,25: 10550), wypelnione 302 = 0.4% | HYB na gielde 3443 (x0,25: 249), wypelnione 325 = 9.4%
+      srednio zarezerwowane 125 USDT | ONE z ustapieniem 168 (zdjetych zlecen 238) | zamian w kolejce 6538 (11.1/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             93  trafnosc 80.6%  sr. +8.45%
+      strefa: DEV  inne zlecenie stoi                   16  trafnosc 62.5%  sr. +0.14%
+      strefa: FNL  brak miejsca / pieniedzy            251  trafnosc 82.9%  sr. +2.86%
+      strefa: FNL  inne zlecenie stoi                   14  trafnosc 64.3%  sr. +1.38%
+      strefa: HYB  brak miejsca / pieniedzy             36  trafnosc 77.8%  sr. +7.92%
+      strefa: HYB  inne zlecenie stoi                   22  trafnosc 54.5%  sr. +0.77%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  strefa        7  100.0%  +10.73
+      zlecenia: SNP na gielde 3071 (x0,25: 19), wypelnione 107 = 3.5%
+      srednio zarezerwowane 12 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 4 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              7  trafnosc 100.0%  sr. +10.73%
+  (czas wariantu 12 s)
+
+================ ZESTAWIENIE [mlode / binance]
+  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg. | zwrot 1./2. pol. (% salda z poczatku polowy)
+  A  symulator jak dotad               |  1538 |  +30.7% | -10.9% | -19.4% | 53.3% | 1.19 | 4.89 |    +179 / 53.0% |    +271 / 53.7% |  -16.2 |  +17.9% /  +22.9%
+  K  kontrola: rezerwacja bez kosztu   |  1449 |  +25.9% | -10.6% | -19.5% | 53.3% | 1.16 | 4.81 |    +162 / 53.1% |    +205 / 53.5% |  -16.8 |  +16.2% /  +17.7%
+  B  jak na zywo (rezerwacja)          |  1525 |  +29.9% | -13.0% | -19.3% | 53.7% | 1.21 | 4.39 |    +168 / 53.6% |    +275 / 53.7% |  -16.9 |  +16.8% /  +23.5%
+  C  ONE zdejmuje najdalsze            |  1437 |  +25.2% | -11.7% | -20.0% | 53.3% | 1.16 | 4.59 |    +143 / 53.1% |    +211 / 53.5% |  -16.4 |  +14.3% /  +18.5%
+  L1 kontrola: ONE zdejmuje LOSOWE (zi |  1427 |  +24.7% | -11.3% | -20.0% | 53.4% | 1.16 | 4.59 |    +149 / 53.3% |    +196 / 53.4% |  -16.4 |  +14.9% /  +17.0%
+  L2 kontrola: ONE zdejmuje LOSOWE (zi |  1424 |  +24.6% | -11.9% | -20.0% | 53.3% | 1.16 | 4.60 |    +141 / 53.1% |    +201 / 53.5% |  -16.5 |  +14.1% /  +17.6%
+  L3 kontrola: ONE zdejmuje LOSOWE (zi |  1446 |  +25.7% | -11.8% | -20.0% | 53.5% | 1.16 | 4.60 |    +154 / 53.3% |    +210 / 53.7% |  -16.6 |  +15.4% /  +18.2%
+  D  C + kolejka wg odleglosci         |  1410 |  +23.8% | -12.3% | -19.4% | 53.4% | 1.15 | 4.65 |    +135 / 53.3% |    +192 / 53.4% |  -16.5 |  +13.5% /  +16.9%
+  PROG C wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. nie/nie, trafnosc 1./2. pol. nie/nie, spadek nie glebszy TAK (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+  PROG D wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. nie/nie, trafnosc 1./2. pol. nie/nie, spadek nie glebszy TAK (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+(czas 148 s)
+
+################################################################ wynik_zbr_rezerwacja_mlode_gate.txt
+=== REZERWACJA ZLECEN: swiat mlode, gielda gate, warianty A,K,B,C,L1,L2,L3,D
+=== SWIAT U100 (zasada na tamten dzien): gielda GATE, 2025-02-20..2026-09-30, nog DEV 2563, SNP 286, FNL 4456, ONE 6058, HYB 603; okres HYB 2025-02-24..2026-08-14 (czas 82 s)
+  swiat MLODE: HYM jak live, nog 3540; odniesienie 29.10 (KHM+T10, HYM NAJLEPSZE stawka 1,0 bez pauzy): Binance saldo 1538 / +30,7% / WR 53,3% / PF 1,19 / TxPD 4,89; Gate 1340 / +19,9% / WR 53,1% / PF 1,11 / TxPD 5,17
+  zlecenia zrodel: DEV w strefie 8494, nigdy 44330 | SNP w strefie 3018, nigdy 9708 | FNL w strefie 98708, nigdy 656677 | HYB w strefie 4404, nigdy 29
+  (swiat i zlecenia gotowe po 113 s)
+
+---------------- A  symulator jak dotad
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1340 | rocznie  +19.9% | spadek  -13.0% | najg. mies   -4.9% | mies. na plus  60% | z otwartymi  -23.8% | WR 53.1% PF  1.11 TxPD 5.17 | trend     +74 | lata 2025:+11% 2026:+21% | 2025-10: -4.9%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +69 USDT, 1719 tx, WR 53.4%, PF 1.06 | 2.    +196 USDT, 1320 tx, WR 52.8%, PF 1.16 | srednia z 1% najgorszych tx -17.4 USDT
+  zrodla: DEV 215 tx WR 63% +57 | FNL 332 tx WR 61% -33 | HYB 362 tx WR 51% +3 | HYM 1370 tx WR 52% +49 | ONE 636 tx WR 43% +99 | SNP 124 tx WR 81% +91
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      185  49.2%  -0.11
+      DEV  pulap        95  82.1%  +9.47
+      FNL  mnoz0       171  66.7%  +3.90
+      FNL  moneta      297  53.9%  +0.70
+      FNL  pulap       183  78.1%  +2.35
+      HYB  moneta       69  50.7%  +0.66
+      HYB  pulap        50  74.0%  +6.16
+      HYM  moneta     2060  52.9%  +0.33
+      HYM  pulap       110  61.8%  +3.56
+      ONE  mnoz0       102  56.9%  +3.78
+      ONE  moneta      320  51.6%  -0.94
+      ONE  pulap       428  64.0%  +0.52
+      ONE odrzucone z braku miejsca/pieniedzy: 428 w 11 dniach z 587 (2% dni)
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      SNP  pulap         5  80.0%  +7.82
+  (czas wariantu 1 s)
+
+---------------- K  kontrola: rezerwacja bez kosztu
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1207 | rocznie  +12.4% | spadek  -13.0% | najg. mies   -5.2% | mies. na plus  55% | z otwartymi  -24.0% | WR 53.0% PF  1.06 TxPD 5.12 | trend     +67 | lata 2025:+10% 2026:+10% | 2025-10: -5.2%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +65 USDT, 1694 tx, WR 53.3%, PF 1.06 | 2.     +75 USDT, 1315 tx, WR 52.5%, PF 1.06 | srednia z 1% najgorszych tx -18.2 USDT
+  zrodla: DEV 201 tx WR 62% -31 | FNL 345 tx WR 60% -67 | HYB 333 tx WR 51% +2 | HYM 1370 tx WR 52% +48 | ONE 635 tx WR 43% +100 | SNP 125 tx WR 80% +88
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      175  49.1%  -0.14
+      DEV  pulap        95  82.1%  +9.74
+      DEV  strefa       24  62.5%  +0.64
+      FNL  mnoz0       172  66.9%  +3.93
+      FNL  moneta      272  54.0%  +0.99
+      FNL  pulap       178  79.2%  +2.42
+      FNL  strefa       16  56.2%  +0.87
+      HYB  moneta       64  50.0%  +0.88
+      HYB  pulap        38  73.7%  +7.05
+      HYB  strefa       46  58.7%  +0.81
+      HYM  moneta     2060  52.9%  +0.33
+      HYM  pulap       110  61.8%  +3.56
+      ONE  mnoz0       102  56.9%  +3.78
+      ONE  moneta      314  51.3%  -1.16
+      ONE  pulap       435  63.7%  +0.52
+      ONE odrzucone z braku miejsca/pieniedzy: 435 w 11 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7699 (x0,25: 0), wypelnione 296 = 3.8% | FNL na gielde 86879 (x0,25: 0), wypelnione 523 = 0.6% | HYB na gielde 3500 (x0,25: 0), wypelnione 371 = 10.6%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  inne zlecenie stoi                   24  trafnosc 62.5%  sr. +0.64%
+      strefa: FNL  inne zlecenie stoi                   16  trafnosc 56.2%  sr. +0.87%
+      strefa: HYB  inne zlecenie stoi                   46  trafnosc 58.7%  sr. +0.81%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3038 (x0,25: 0), wypelnione 129 = 4.2%
+      srednio zarezerwowane 0 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+  (czas wariantu 3 s)
+
+---------------- B  jak na zywo (rezerwacja)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1183 | rocznie  +11.0% | spadek  -15.3% | najg. mies   -5.1% | mies. na plus  45% | z otwartymi  -24.0% | WR 53.9% PF  1.06 TxPD 4.73 | trend     +67 | lata 2025:+11% 2026:+6% | 2025-10: -1.4%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +77 USDT, 1513 tx, WR 54.2%, PF 1.08 | 2.     +39 USDT, 1270 tx, WR 53.6%, PF 1.04 | srednia z 1% najgorszych tx -17.9 USDT
+  zrodla: DEV 238 tx WR 64% -13 | FNL 346 tx WR 62% -27 | HYB 345 tx WR 52% +4 | HYM 1227 tx WR 53% +41 | ONE 500 tx WR 41% +25 | SNP 127 tx WR 81% +86
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      156  48.1%  -0.01
+      DEV  pulap         9  88.9%  +9.55
+      DEV  strefa       92  76.1%  +8.15
+      FNL  miejsca      16  81.2%  +3.60
+      FNL  mnoz0       173  65.9%  +3.53
+      FNL  moneta      247  53.0%  +0.93
+      FNL  strefa      197  74.6%  +1.40
+      HYB  moneta       61  45.9%  +0.56
+      HYB  pulap         5   0.0%  -2.56
+      HYB  strefa       70  72.9%  +4.49
+      HYM  moneta     1826  53.4%  +0.40
+      HYM  pulap       487  51.3%  +0.71
+      ONE  miejsca      51  29.4%  -1.11
+      ONE  mnoz0       100  56.0%  +3.53
+      ONE  moneta      315  50.8%  -0.91
+      ONE  pulap       520  64.6%  +0.57
+      ONE odrzucone z braku miejsca/pieniedzy: 571 w 64 dniach z 587 (11% dni)
+      zlecenia: DEV na gielde 7396 (x0,25: 1558), wypelnione 247 = 3.3% | FNL na gielde 69908 (x0,25: 7757), wypelnione 366 = 0.5% | HYB na gielde 3462 (x0,25: 193), wypelnione 350 = 10.1%
+      srednio zarezerwowane 105 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             76  trafnosc 78.9%  sr. +10.07%
+      strefa: DEV  inne zlecenie stoi                   16  trafnosc 62.5%  sr. -0.97%
+      strefa: FNL  brak miejsca / pieniedzy            179  trafnosc 77.1%  sr. +1.66%
+      strefa: FNL  inne zlecenie stoi                   18  trafnosc 50.0%  sr. -1.22%
+      strefa: HYB  brak miejsca / pieniedzy             42  trafnosc 83.3%  sr. +7.00%
+      strefa: HYB  inne zlecenie stoi                   28  trafnosc 57.1%  sr. +0.72%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3032 (x0,25: 20), wypelnione 127 = 4.2%
+      srednio zarezerwowane 11 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              2  trafnosc 100.0%  sr. +4.59%
+  (czas wariantu 9 s)
+
+---------------- C  ONE zdejmuje najdalsze
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1149 | rocznie   +9.0% | spadek  -15.0% | najg. mies   -4.7% | mies. na plus  50% | z otwartymi  -24.6% | WR 53.4% PF  1.04 TxPD 4.97 | trend     +67 | lata 2025:+8% 2026:+7% | 2025-10: -4.4%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +38 USDT, 1583 tx, WR 53.8%, PF 1.04 | 2.     +44 USDT, 1339 tx, WR 53.0%, PF 1.04 | srednia z 1% najgorszych tx -16.8 USDT
+  zrodla: DEV 205 tx WR 62% -2 | FNL 333 tx WR 60% -95 | HYB 343 tx WR 52% +1 | HYM 1218 tx WR 53% +40 | ONE 695 tx WR 44% +49 | SNP 128 tx WR 81% +88
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      179  53.1%  +0.84
+      DEV  pulap         8  100.0%  +12.62
+      DEV  strefa      103  70.9%  +5.97
+      FNL  mnoz0       169  66.3%  +3.78
+      FNL  moneta      276  54.7%  +1.12
+      FNL  strefa      199  76.4%  +1.97
+      HYB  moneta       63  46.0%  +0.75
+      HYB  strefa       75  68.0%  +3.91
+      HYM  moneta     1820  53.1%  +0.36
+      HYM  pulap       502  53.0%  +0.93
+      ONE  miejsca      32  21.9%  -1.63
+      ONE  mnoz0       102  57.8%  +3.98
+      ONE  moneta      311  50.5%  -1.03
+      ONE  pulap       346  69.4%  +0.58
+      ONE odrzucone z braku miejsca/pieniedzy: 378 w 10 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7391 (x0,25: 1548), wypelnione 213 = 2.9% | FNL na gielde 69712 (x0,25: 7758), wypelnione 339 = 0.5% | HYB na gielde 3366 (x0,25: 177), wypelnione 343 = 10.2%
+      srednio zarezerwowane 102 USDT | ONE z ustapieniem 175 (zdjetych zlecen 264) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             86  trafnosc 73.3%  sr. +7.43%
+      strefa: DEV  inne zlecenie stoi                   17  trafnosc 58.8%  sr. -1.42%
+      strefa: FNL  brak miejsca / pieniedzy            181  trafnosc 78.5%  sr. +2.09%
+      strefa: FNL  inne zlecenie stoi                   18  trafnosc 55.6%  sr. +0.82%
+      strefa: HYB  brak miejsca / pieniedzy             50  trafnosc 72.0%  sr. +5.42%
+      strefa: HYB  inne zlecenie stoi                   25  trafnosc 60.0%  sr. +0.88%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3035 (x0,25: 20), wypelnione 128 = 4.2%
+      srednio zarezerwowane 11 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              1  trafnosc 100.0%  sr. +7.01%
+  (czas wariantu 9 s)
+
+---------------- L1 kontrola: ONE zdejmuje LOSOWE (ziarno 1)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1191 | rocznie  +11.4% | spadek  -14.0% | najg. mies   -5.0% | mies. na plus  55% | z otwartymi  -24.6% | WR 53.4% PF  1.06 TxPD 4.91 | trend     +67 | lata 2025:+8% 2026:+10% | 2025-10: -4.1%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +45 USDT, 1591 tx, WR 54.0%, PF 1.04 | 2.     +78 USDT, 1297 tx, WR 52.7%, PF 1.07 | srednia z 1% najgorszych tx -18.4 USDT
+  zrodla: DEV 207 tx WR 63% -14 | FNL 306 tx WR 58% -90 | HYB 344 tx WR 52% +1 | HYM 1220 tx WR 53% +35 | ONE 683 tx WR 46% +103 | SNP 128 tx WR 81% +88
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      173  51.4%  +0.15
+      DEV  pulap         7  100.0%  +11.20
+      DEV  strefa      108  72.2%  +6.77
+      FNL  mnoz0       169  66.3%  +3.78
+      FNL  moneta      277  54.9%  +1.13
+      FNL  strefa      228  77.2%  +2.37
+      HYB  moneta       63  46.0%  +0.75
+      HYB  strefa       74  68.9%  +4.00
+      HYM  moneta     1821  53.0%  +0.36
+      HYM  pulap       499  53.1%  +0.92
+      ONE  mnoz0       102  57.8%  +3.98
+      ONE  moneta      286  50.7%  -1.21
+      ONE  pulap       415  61.9%  +0.30
+      ONE odrzucone z braku miejsca/pieniedzy: 415 w 11 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7382 (x0,25: 1581), wypelnione 214 = 2.9% | FNL na gielde 69218 (x0,25: 7876), wypelnione 309 = 0.4% | HYB na gielde 3363 (x0,25: 157), wypelnione 344 = 10.2%
+      srednio zarezerwowane 108 USDT | ONE z ustapieniem 179 (zdjetych zlecen 241) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             92  trafnosc 75.0%  sr. +8.26%
+      strefa: DEV  inne zlecenie stoi                   16  trafnosc 56.2%  sr. -1.78%
+      strefa: FNL  brak miejsca / pieniedzy            207  trafnosc 78.7%  sr. +2.46%
+      strefa: FNL  inne zlecenie stoi                   21  trafnosc 61.9%  sr. +1.45%
+      strefa: HYB  brak miejsca / pieniedzy             49  trafnosc 73.5%  sr. +5.59%
+      strefa: HYB  inne zlecenie stoi                   25  trafnosc 60.0%  sr. +0.88%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3035 (x0,25: 21), wypelnione 128 = 4.2%
+      srednio zarezerwowane 11 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              1  trafnosc 100.0%  sr. +7.01%
+  (czas wariantu 10 s)
+
+---------------- L2 kontrola: ONE zdejmuje LOSOWE (ziarno 2)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1152 | rocznie   +9.2% | spadek  -15.1% | najg. mies   -4.8% | mies. na plus  50% | z otwartymi  -24.4% | WR 53.6% PF  1.04 TxPD 4.98 | trend     +67 | lata 2025:+8% 2026:+7% | 2025-10: -4.8%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +40 USDT, 1589 tx, WR 53.9%, PF 1.04 | 2.     +44 USDT, 1339 tx, WR 53.2%, PF 1.05 | srednia z 1% najgorszych tx -16.8 USDT
+  zrodla: DEV 204 tx WR 63% -4 | FNL 333 tx WR 60% -95 | HYB 343 tx WR 52% +1 | HYM 1221 tx WR 53% +44 | ONE 699 tx WR 45% +50 | SNP 128 tx WR 81% +88
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      180  53.3%  +0.90
+      DEV  pulap         9  100.0%  +11.41
+      DEV  strefa      102  69.6%  +5.79
+      FNL  mnoz0       170  65.9%  +3.69
+      FNL  moneta      275  54.9%  +1.16
+      FNL  strefa      201  76.6%  +1.85
+      HYB  moneta       61  45.9%  +0.56
+      HYB  strefa       77  66.2%  +3.90
+      HYM  moneta     1814  53.1%  +0.36
+      HYM  pulap       505  52.5%  +0.84
+      ONE  miejsca      32  21.9%  -1.55
+      ONE  mnoz0       103  57.3%  +3.84
+      ONE  moneta      309  50.5%  -0.95
+      ONE  pulap       343  69.4%  +0.59
+      ONE odrzucone z braku miejsca/pieniedzy: 375 w 10 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7374 (x0,25: 1547), wypelnione 213 = 2.9% | FNL na gielde 69690 (x0,25: 7690), wypelnione 337 = 0.5% | HYB na gielde 3364 (x0,25: 168), wypelnione 343 = 10.2%
+      srednio zarezerwowane 102 USDT | ONE z ustapieniem 181 (zdjetych zlecen 254) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             85  trafnosc 71.8%  sr. +7.24%
+      strefa: DEV  inne zlecenie stoi                   17  trafnosc 58.8%  sr. -1.42%
+      strefa: FNL  brak miejsca / pieniedzy            183  trafnosc 78.1%  sr. +1.91%
+      strefa: FNL  inne zlecenie stoi                   18  trafnosc 61.1%  sr. +1.27%
+      strefa: HYB  brak miejsca / pieniedzy             52  trafnosc 69.2%  sr. +5.35%
+      strefa: HYB  inne zlecenie stoi                   25  trafnosc 60.0%  sr. +0.88%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3036 (x0,25: 24), wypelnione 128 = 4.2%
+      srednio zarezerwowane 11 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              1  trafnosc 100.0%  sr. +7.01%
+  (czas wariantu 9 s)
+
+---------------- L3 kontrola: ONE zdejmuje LOSOWE (ziarno 3)
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1141 | rocznie   +8.5% | spadek  -15.1% | najg. mies   -4.9% | mies. na plus  50% | z otwartymi  -24.7% | WR 53.2% PF  1.04 TxPD 4.96 | trend     +67 | lata 2025:+6% 2026:+7% | 2025-10: -4.9%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +27 USDT, 1577 tx, WR 53.7%, PF 1.02 | 2.     +47 USDT, 1338 tx, WR 52.7%, PF 1.05 | srednia z 1% najgorszych tx -17.0 USDT
+  zrodla: DEV 205 tx WR 62% -5 | FNL 328 tx WR 60% -95 | HYB 343 tx WR 52% +2 | HYM 1215 tx WR 53% +33 | ONE 697 tx WR 44% +53 | SNP 127 tx WR 81% +86
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      180  53.3%  +0.86
+      DEV  pulap         6  100.0%  +10.99
+      DEV  strefa      104  71.2%  +6.36
+      FNL  mnoz0       171  66.1%  +3.75
+      FNL  moneta      274  54.7%  +1.12
+      FNL  strefa      206  76.7%  +2.07
+      HYB  moneta       61  45.9%  +0.56
+      HYB  strefa       77  67.5%  +3.97
+      HYM  moneta     1816  53.2%  +0.37
+      HYM  pulap       509  52.8%  +0.92
+      ONE  miejsca      32  25.0%  -1.02
+      ONE  mnoz0       103  57.3%  +3.84
+      ONE  moneta      305  50.8%  -1.08
+      ONE  pulap       349  69.3%  +0.65
+      ONE odrzucone z braku miejsca/pieniedzy: 381 w 10 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 7384 (x0,25: 1565), wypelnione 211 = 2.9% | FNL na gielde 69672 (x0,25: 7781), wypelnione 332 = 0.5% | HYB na gielde 3364 (x0,25: 167), wypelnione 343 = 10.2%
+      srednio zarezerwowane 101 USDT | ONE z ustapieniem 180 (zdjetych zlecen 247) | zamian w kolejce 0 (0.0/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             87  trafnosc 73.6%  sr. +7.88%
+      strefa: DEV  inne zlecenie stoi                   17  trafnosc 58.8%  sr. -1.42%
+      strefa: FNL  brak miejsca / pieniedzy            186  trafnosc 78.5%  sr. +2.16%
+      strefa: FNL  inne zlecenie stoi                   20  trafnosc 60.0%  sr. +1.25%
+      strefa: HYB  brak miejsca / pieniedzy             52  trafnosc 71.2%  sr. +5.46%
+      strefa: HYB  inne zlecenie stoi                   25  trafnosc 60.0%  sr. +0.88%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3032 (x0,25: 20), wypelnione 127 = 4.2%
+      srednio zarezerwowane 10 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 0 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              2  trafnosc 100.0%  sr. +4.59%
+  (czas wariantu 9 s)
+
+---------------- D  C + kolejka wg odleglosci
+KHM+T10 (KH+T10 + hybryda mlodych HYM w glownym) | saldo     1204 | rocznie  +12.2% | spadek  -14.2% | najg. mies   -4.2% | mies. na plus  50% | z otwartymi  -24.5% | WR 53.1% PF  1.06 TxPD 4.91 | trend     +67 | lata 2025:+7% 2026:+12% | 2025-10: -4.2%
+  polowy (bez trendu, podzial 2025-12-11): 1.     +37 USDT, 1591 tx, WR 53.6%, PF 1.03 | 2.    +100 USDT, 1298 tx, WR 52.5%, PF 1.09 | srednia z 1% najgorszych tx -18.4 USDT
+  zrodla: DEV 209 tx WR 62% -13 | FNL 317 tx WR 57% -62 | HYB 353 tx WR 52% +2 | HYM 1213 tx WR 53% +24 | ONE 671 tx WR 44% +100 | SNP 126 tx WR 81% +85
+  koszyk DEV+FNL+ONE+HYB+HYM: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      DEV  moneta      179  52.0%  +0.38
+      DEV  strefa      107  75.7%  +7.84
+      FNL  mnoz0       168  66.7%  +3.89
+      FNL  moneta      277  54.5%  +1.06
+      FNL  strefa      218  79.4%  +2.50
+      HYB  moneta       64  48.4%  +0.95
+      HYB  strefa       63  66.7%  +4.34
+      HYM  moneta     1811  53.0%  +0.36
+      HYM  pulap       516  53.5%  +0.96
+      ONE  mnoz0       101  57.4%  +3.89
+      ONE  moneta      290  51.0%  -1.20
+      ONE  pulap       424  63.4%  +0.56
+      ONE odrzucone z braku miejsca/pieniedzy: 424 w 11 dniach z 587 (2% dni)
+      zlecenia: DEV na gielde 8950 (x0,25: 2780), wypelnione 209 = 2.3% | FNL na gielde 74709 (x0,25: 10093), wypelnione 320 = 0.4% | HYB na gielde 3457 (x0,25: 258), wypelnione 354 = 10.2%
+      srednio zarezerwowane 109 USDT | ONE z ustapieniem 169 (zdjetych zlecen 242) | zamian w kolejce 7323 (12.5/dzien)
+      strefa: DEV  brak miejsca / pieniedzy             89  trafnosc 79.8%  sr. +9.71%
+      strefa: DEV  inne zlecenie stoi                   18  trafnosc 55.6%  sr. -1.40%
+      strefa: FNL  brak miejsca / pieniedzy            201  trafnosc 81.6%  sr. +2.64%
+      strefa: FNL  inne zlecenie stoi                   17  trafnosc 52.9%  sr. +0.79%
+      strefa: HYB  brak miejsca / pieniedzy             38  trafnosc 73.7%  sr. +6.85%
+      strefa: HYB  inne zlecenie stoi                   25  trafnosc 56.0%  sr. +0.51%
+  koszyk SNP: odrzucone pierwsze nogi (zrodlo / powod: ile, ich trafnosc u zrodla, sr. wynik %):
+      zlecenia: SNP na gielde 3041 (x0,25: 24), wypelnione 127 = 4.2%
+      srednio zarezerwowane 11 USDT | ONE z ustapieniem 0 (zdjetych zlecen 0) | zamian w kolejce 8 (0.0/dzien)
+      strefa: SNP  brak miejsca / pieniedzy              2  trafnosc 100.0%  sr. +4.59%
+  (czas wariantu 16 s)
+
+================ ZESTAWIENIE [mlode / gate]
+  wariant                              | saldo | rocznie | spadek | z otw. |   WR  |  PF  | TxPD | 1. pol. USDT / WR | 2. pol. USDT / WR | 1% najg. | zwrot 1./2. pol. (% salda z poczatku polowy)
+  A  symulator jak dotad               |  1340 |  +19.9% | -13.0% | -23.8% | 53.1% | 1.11 | 5.17 |     +69 / 53.4% |    +196 / 52.8% |  -17.4 |   +6.9% /  +18.4%
+  K  kontrola: rezerwacja bez kosztu   |  1207 |  +12.4% | -13.0% | -24.0% | 53.0% | 1.06 | 5.12 |     +65 / 53.3% |     +75 / 52.5% |  -18.2 |   +6.5% /   +7.1%
+  B  jak na zywo (rezerwacja)          |  1183 |  +11.0% | -15.3% | -24.0% | 53.9% | 1.06 | 4.73 |     +77 / 54.2% |     +39 / 53.6% |  -17.9 |   +7.7% /   +3.6%
+  C  ONE zdejmuje najdalsze            |  1149 |   +9.0% | -15.0% | -24.6% | 53.4% | 1.04 | 4.97 |     +38 / 53.8% |     +44 / 53.0% |  -16.8 |   +3.8% /   +4.2%
+  L1 kontrola: ONE zdejmuje LOSOWE (zi |  1191 |  +11.4% | -14.0% | -24.6% | 53.4% | 1.06 | 4.91 |     +45 / 54.0% |     +78 / 52.7% |  -18.4 |   +4.5% /   +7.5%
+  L2 kontrola: ONE zdejmuje LOSOWE (zi |  1152 |   +9.2% | -15.1% | -24.4% | 53.6% | 1.04 | 4.98 |     +40 / 53.9% |     +44 / 53.2% |  -16.8 |   +4.0% /   +4.3%
+  L3 kontrola: ONE zdejmuje LOSOWE (zi |  1141 |   +8.5% | -15.1% | -24.7% | 53.2% | 1.04 | 4.96 |     +27 / 53.7% |     +47 / 52.7% |  -17.0 |   +2.7% /   +4.6%
+  D  C + kolejka wg odleglosci         |  1204 |  +12.2% | -14.2% | -24.5% | 53.1% | 1.06 | 4.91 |     +37 / 53.6% |    +100 / 52.5% |  -18.4 |   +3.7% /   +9.6%
+  PROG C wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. nie/TAK, trafnosc 1./2. pol. nie/nie, spadek nie glebszy TAK (z otwartymi nie), bije losowe nie -> NIE PRZECHODZI
+  PROG D wobec B na tej gieldzie: wynik (zwrot %) 1./2. pol. nie/TAK, trafnosc 1./2. pol. nie/nie, spadek nie glebszy TAK (z otwartymi nie), bije losowe TAK -> NIE PRZECHODZI
+(czas 178 s)
+
