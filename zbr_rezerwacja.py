@@ -22,7 +22,14 @@ RUNDA 2 (10.11 wieczor, "wymysl cos co nie obniza TxPD i podnosi WR"): w B (jak 
   H1 bez HYM | H2 bez HYM i HYB | S1 bez HYM, stawka x0,5, miejsc x2 | S2 bez HYM i HYB, stawka x0,5, miejsc x2 | S3 z hybrydami, stawka x0,5, miejsc x2
   S4 bez HYM, stawka x0,7, miejsc x1,5 | O1 bez HYM, stawka ONE x0,5 | O2 / O3 bez HYM, najwyzej 6 / 10 pozycji ONE naraz
 PROG RUNDY 2 (przed pomiarem): wobec B w swiecie mlode na OBU gieldach — trafnosc wyzsza o >= 2 pkt w obu polowach, TxPD >= 95% B,
-zwrot w obu polowach nie nizszy, spadek (zrealizowany i z otwartymi) nie glebszy o wiecej niz 1 pkt; swiat u100: wynik roczny nie nizszy niz B."""
+zwrot w obu polowach nie nizszy, spadek (zrealizowany i z otwartymi) nie glebszy o wiecej niz 1 pkt; swiat u100: wynik roczny nie nizszy niz B.
+
+RUNDA 3 (10.11, po rundzie 2: zaden wariant nie przeszedl progu; S3 = polowa stawki i 2x miejsc podnosi TxPD, WR i PF we wszystkich 4 swiatach,
+ale w swiecie mlode trafnosc tylko +0,7..+1,8 pkt i 1. polowa slabsza). Pytanie rundy 3 — czy to efekt, czy przypadek: zaleznosc od dawki i rozbior.
+  T1 stawka x0,75 miejsc x1,33 | S3 x0,5 / x2 | T2 x0,33 / x3 | T3 x0,25 / x4 | T4 SAMA stawka x0,5 (miejsc 40) | T5 SAME miejsca x2 (stawka cala)
+  T6 jak S3, ale tylko koszyk glowny (SNP cala stawka)
+PROG RUNDY 3 (przed pomiarem): ten sam co w rundzie 2; dodatkowo efekt uznaje za prawdziwy tylko, gdy TxPD i trafnosc rosna MONOTONICZNIE
+z dawka (B < T1 < S3 < T2) w co najmniej 3 z 4 swiatow."""
 import io, os, re, sys, time, contextlib
 from collections import Counter
 import numpy as np, pandas as pd
@@ -41,6 +48,9 @@ SPEC = {"H1": dict(op="H1 bez HYM", bez=("HYM",)), "H2": dict(op="H2 bez HYM i H
         "S2": dict(op="S2 bez HYM i HYB, st. x0,5, m. x2", bez=("HYM", "HYB"), st=0.5, mp=2.0),
         "S3": dict(op="S3 z hybrydami, st. x0,5, miejsc x2", st=0.5, mp=2.0),
         "S4": dict(op="S4 bez HYM, stawka x0,7, miejsc x1,5", bez=("HYM",), st=0.7, mp=1.5),
+        "T1": dict(op="T1 stawka x0,75, miejsc x1,33", st=0.75, mp=4 / 3), "T2": dict(op="T2 stawka x0,33, miejsc x3", st=1 / 3, mp=3.0),
+        "T3": dict(op="T3 stawka x0,25, miejsc x4", st=0.25, mp=4.0), "T4": dict(op="T4 SAMA stawka x0,5 (miejsc 40)", st=0.5),
+        "T5": dict(op="T5 SAME miejsca x2 (stawka cala)", mp=2.0), "T6": dict(op="T6 jak S3, tylko koszyk glowny", st=0.5, mp=2.0, gl=True),
         "O1": dict(op="O1 bez HYM, stawka ONE x0,5", bez=("HYM",), ms={"ONE": 0.5}),
         "O2": dict(op="O2 bez HYM, ONE najwyzej 6 naraz", bez=("HYM",), kwoty={"ONE": 6}),
         "O3": dict(op="O3 bez HYM, ONE najwyzej 10 naraz", bez=("HYM",), kwoty={"ONE": 10})}
@@ -50,6 +60,7 @@ _GRAJ = U.graj
 
 def graj_s(Wd, P, ss, **kw):
     sp = SPEC.get(TRYB[0], {}); t = "B" if sp else TRYB[0]
+    if sp.get("gl") and len(ss) < 2: sp = {}
     mp = sp.get("mp", 1.0); MP = int(round(40 * mp))
     if "st" in sp: kw["proc"] = kw.get("proc", 4.0) * sp["st"]
     if mp != 1.0: kw["max_poz"] = MP; kw["ekstra"] = dict(kw.get("ekstra") or dict(m=0.25, usd=0.0), E=MP)
