@@ -31,6 +31,7 @@ ale w swiecie mlode trafnosc tylko +0,7..+1,8 pkt i 1. polowa slabsza). Pytanie 
 
 RUNDA 4 (12.11): baza H2 (ZBR bez hybryd, jak live od 12.11). Kryterium: ZYSK — wynik roczny wobec H2 w 4 swiatach, potem spadek z otwartymi.
   P1 x0,75/x1,33 | S2 x0,5/x2 | P5 x0,6/x1,67 | P2 x0,33/x3 | P3 x0,5/x2 tylko koszyk glowny | P4 sama stawka x0,5
+RUNDA 5 (12.11): rezerwa na dokladki 30% -> 15% / 0% (R1/R2 na P5, R3/R4 na H2). Kryterium: zysk w 4 swiatach.
 PROG RUNDY 3 (przed pomiarem): ten sam co w rundzie 2; dodatkowo efekt uznaje za prawdziwy tylko, gdy TxPD i trafnosc rosna MONOTONICZNIE
 z dawka (B < T1 < S3 < T2) w co najmniej 3 z 4 swiatow."""
 import io, os, re, sys, time, contextlib
@@ -60,6 +61,11 @@ SPEC = {"H1": dict(op="H1 bez HYM", bez=("HYM",)), "H2": dict(op="H2 bez HYM i H
         "P3": dict(op="P3 bez hyb, x0,5/x2 tylko koszyk glowny", bez=("HYM", "HYB"), st=0.5, mp=2.0, gl=True),
         "P4": dict(op="P4 bez hyb, st. x0,5, miejsc 40", bez=("HYM", "HYB"), st=0.5),
         "P5": dict(op="P5 bez hyb, st. x0,6, m. x1,67", bez=("HYM", "HYB"), st=0.6, mp=5 / 3),
+        # RUNDA 5 (12.11): live 29.10 / 08.11 ONE odbijal od 0-3 wolnych USDT przy 19-23 wolnych miejscach — rezerwa na dokladki (30%)?
+        "R1": dict(op="R1 P5 + rezerwa dokl. 15%", bez=("HYM", "HYB"), st=0.6, mp=5 / 3, rz=0.15),
+        "R2": dict(op="R2 P5 + rezerwa dokl. 0%", bez=("HYM", "HYB"), st=0.6, mp=5 / 3, rz=0.0),
+        "R3": dict(op="R3 H2 + rezerwa dokl. 15%", bez=("HYM", "HYB"), rz=0.15),
+        "R4": dict(op="R4 H2 + rezerwa dokl. 0%", bez=("HYM", "HYB"), rz=0.0),
         "O1": dict(op="O1 bez HYM, stawka ONE x0,5", bez=("HYM",), ms={"ONE": 0.5}),
         "O2": dict(op="O2 bez HYM, ONE najwyzej 6 naraz", bez=("HYM",), kwoty={"ONE": 6}),
         "O3": dict(op="O3 bez HYM, ONE najwyzej 10 naraz", bez=("HYM",), kwoty={"ONE": 10})}
@@ -76,6 +82,7 @@ def graj_s(Wd, P, ss, **kw):
     if "ms" in sp:
         b_ = kw.get("mnoz_t", Wd["krach"]) or (lambda e, cz: 1.0); ms = sp["ms"]
         kw["mnoz_t"] = lambda e, cz: b_(e, cz) * ms.get(e["sys"], 1.0)
+    if "rz" in sp: kw["rezerwa_dok"] = sp["rz"]
     if "kwoty" in sp: kw["kwoty"] = dict({s_: 10 ** 6 for s_ in ss}, **sp["kwoty"]); kw["kwoty_twarde"] = True
     tr = None if t == "A" else SL.Strefa(ZL["z"], [s_ for s_ in ss if s_ not in sp.get("bez", ())], t[0], max_poz=MP, E=MP, ziarno=int(t[1:] or 0))
     od_ = []
