@@ -28,6 +28,9 @@ RUNDA 3 (10.11, po rundzie 2: zaden wariant nie przeszedl progu; S3 = polowa sta
 ale w swiecie mlode trafnosc tylko +0,7..+1,8 pkt i 1. polowa slabsza). Pytanie rundy 3 — czy to efekt, czy przypadek: zaleznosc od dawki i rozbior.
   T1 stawka x0,75 miejsc x1,33 | S3 x0,5 / x2 | T2 x0,33 / x3 | T3 x0,25 / x4 | T4 SAMA stawka x0,5 (miejsc 40) | T5 SAME miejsca x2 (stawka cala)
   T6 jak S3, ale tylko koszyk glowny (SNP cala stawka)
+
+RUNDA 4 (12.11): baza H2 (ZBR bez hybryd, jak live od 12.11). Kryterium: ZYSK — wynik roczny wobec H2 w 4 swiatach, potem spadek z otwartymi.
+  P1 x0,75/x1,33 | S2 x0,5/x2 | P5 x0,6/x1,67 | P2 x0,33/x3 | P3 x0,5/x2 tylko koszyk glowny | P4 sama stawka x0,5
 PROG RUNDY 3 (przed pomiarem): ten sam co w rundzie 2; dodatkowo efekt uznaje za prawdziwy tylko, gdy TxPD i trafnosc rosna MONOTONICZNIE
 z dawka (B < T1 < S3 < T2) w co najmniej 3 z 4 swiatow."""
 import io, os, re, sys, time, contextlib
@@ -51,6 +54,12 @@ SPEC = {"H1": dict(op="H1 bez HYM", bez=("HYM",)), "H2": dict(op="H2 bez HYM i H
         "T1": dict(op="T1 stawka x0,75, miejsc x1,33", st=0.75, mp=4 / 3), "T2": dict(op="T2 stawka x0,33, miejsc x3", st=1 / 3, mp=3.0),
         "T3": dict(op="T3 stawka x0,25, miejsc x4", st=0.25, mp=4.0), "T4": dict(op="T4 SAMA stawka x0,5 (miejsc 40)", st=0.5),
         "T5": dict(op="T5 SAME miejsca x2 (stawka cala)", mp=2.0), "T6": dict(op="T6 jak S3, tylko koszyk glowny", st=0.5, mp=2.0, gl=True),
+        # RUNDA 4 (12.11, ZBR gra od rana bez hybryd = H2; pytanie: ktora dawka stawki daje NAJWIECEJ PIENIEDZY):
+        "P1": dict(op="P1 bez hyb, st. x0,75, m. x1,33", bez=("HYM", "HYB"), st=0.75, mp=4 / 3),
+        "P2": dict(op="P2 bez hyb, st. x0,33, m. x3", bez=("HYM", "HYB"), st=1 / 3, mp=3.0),
+        "P3": dict(op="P3 bez hyb, x0,5/x2 tylko koszyk glowny", bez=("HYM", "HYB"), st=0.5, mp=2.0, gl=True),
+        "P4": dict(op="P4 bez hyb, st. x0,5, miejsc 40", bez=("HYM", "HYB"), st=0.5),
+        "P5": dict(op="P5 bez hyb, st. x0,6, m. x1,67", bez=("HYM", "HYB"), st=0.6, mp=5 / 3),
         "O1": dict(op="O1 bez HYM, stawka ONE x0,5", bez=("HYM",), ms={"ONE": 0.5}),
         "O2": dict(op="O2 bez HYM, ONE najwyzej 6 naraz", bez=("HYM",), kwoty={"ONE": 6}),
         "O3": dict(op="O3 bez HYM, ONE najwyzej 10 naraz", bez=("HYM",), kwoty={"ONE": 10})}
