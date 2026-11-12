@@ -1,0 +1,62 @@
+WYNIK 12.11.2026 — plan ulepszen (docx) i raport Kimi, kryterium: ZYSK
+=====================================================================
+1) Dawki stawki w ZBR bez hybryd (HAI-badania zbr_rezerwacja.py RUNDA 4, GH run 43276468395), baza H2 = ZBR jak live od 12.11.
+   rocznie %:        H2     P1 x0,75  P5 x0,6  S2 x0,5  P3 x0,5 gl  P2 x0,33  P4 x0,5/40m
+   mlode Binance    25,8    26,1      26,1     23,5     25,4        20,0      23,1
+   mlode Gate       10,5    19,4      19,6     19,3     20,5        15,5      19,0
+   U100 Binance     39,8    41,1      42,8     44,3     43,6        42,1      35,5
+   U100 Gate        43,2    50,7      47,6     47,0     47,7        43,5      41,8
+   Wniosek: plaskowyz x0,5..x0,75 (miejsca odwrotnie); P1 i P5 bija H2 we WSZYSTKICH 4 swiatach. Wybor P5 (srodek plaskowyzu):
+   +34,0%/r srednio vs +29,8%, WR +1,5..+3,7 pkt, PF w gore, spadek zrealizowany -8..-9% vs -13..-15%, z otwartymi nie gorszy.
+   Uczciwie: w 1. polowach P5 slabszy w 2/4 swiatach (mlode B +98 vs +137, U100 G +1323 vs +1432); w 2. polowach lepszy 4/4.
+   Gate przy 1000: stawka ~24 (x0,7 koszyk = ~17) OK dla wszystkich monet; dodatkowe miejsca x0,25 (~4-6 USDT) za male na 7 monetach
+   (LINK 10, ZEC 9,4, AVAX 8,3, BTC 7,2, UNI 6,0, XMR 5,4, LTC 5,0 USDT minimalny kontrakt).
+   Wdrozenie = .env ZBR: ORDER_SIZE_USDT 40->24, ZBR_MIEJSCA 40->67, ZBR_EKSTRA 40->67, MAX_POSITIONS* 80->134 (NIE wdrozone, czeka na "koduj").
+
+2) Short BTC/ETH (plan pkt 4-5), dane dzienne spot 2017-2026, koszt 0,1%/zmiane, funding 0 (lagodnie dla shorta):
+   sam short pod srednia N dni (2018-22 / 2023-26 rocznie %):
+   BTC 20:-16/-25 30:-9/-25 40:-4/-8 50:-5/-8 60:-6/-12 80:-7/-17 100:-5/-17 150:-8/-15 200:-19/-16
+   ETH 20:-9/-24 30:-8/-16 40:-9/-4 50:-18/+0 60:-21/-4 80:-32/-16 100:-23/-13 150:-21/-12 200:-18/-15
+   -> 35/36 ujemne. Long/short BTC gorszy od long/gotowka w obu okresach (+42 vs +56%/r 2023-26, spadek -42 vs -27%).
+   Short BTC jako zabezpieczenie ZBR (100/200 USDT): kosztuje 3-92 USDT/rok, krach 10.2025 bez zmian (srednia reaguje po tygodniach).
+   ZAMKNIETE (8. podejscie do shorta). Trend long/gotowka 10% zostaje jak jest.
+
+3) Raport Kimi (HAI_RAPORT_KONCOWY_PLAYBOOK): oparty na raportach 07-09.2026; F+S, MAX_OCZEK, poprawki bledow juz wdrozone;
+   nad_sr168, premia Coinbase, opoznienie altow, long/short decyle juz zamkniete; prognoza +60-100%/r zawyzona. Nic do zrobienia.
+   Plan (docx) pkt 3 (rozbior FNL) w duzej czesci zrobiony 15.10/19.10; pkt 2 (kapital-godziny) diagnostyka, nie zysk.
+
+=== r4/wynik-zbr-rezerwacja-mlode-binance/wynik_zbr_runda4_mlode_binance.txt
+  H2 bez HYM i HYB                     |  1448 |  +25.8% | -13.4% | -21.9% | 55.2% | 1.28 | 1.84 |    +137 / 55.5% |    +228 / 54.9% |  -22.7 |  +13.7% /  +20.0%
+  P1 bez hyb, st. x0,75, m. x1,33      |  1453 |  +26.1% |  -9.8% | -20.2% | 56.2% | 1.37 | 1.94 |    +110 / 55.3% |    +260 / 57.0% |  -16.2 |  +11.0% /  +23.4%
+  S2 bez HYM i HYB, st. x0,5, m. x2    |  1405 |  +23.5% |  -6.9% | -17.7% | 58.5% | 1.46 | 2.11 |     +72 / 57.0% |    +249 / 60.0% |  -11.2 |   +7.2% /  +23.3%
+  P5 bez hyb, st. x0,6, m. x1,67       |  1454 |  +26.1% |  -8.3% | -18.7% | 57.8% | 1.45 | 2.05 |     +98 / 56.5% |    +272 / 59.1% |  -12.6 |   +9.8% /  +24.8%
+  P2 bez hyb, st. x0,33, m. x3         |  1342 |  +20.0% |  -4.4% | -14.6% | 58.8% | 1.54 | 2.23 |     +65 / 58.0% |    +192 / 59.5% |   -6.7 |   +6.5% /  +18.1%
+  P3 bez hyb, x0,5/x2 tylko koszyk glo |  1440 |  +25.4% |  -6.9% | -17.4% | 58.2% | 1.51 | 2.11 |     +98 / 56.9% |    +259 / 59.6% |  -10.5 |   +9.8% /  +23.6%
+  P4 bez hyb, st. x0,5, miejsc 40      |  1398 |  +23.1% |  -7.0% | -14.8% | 58.9% | 1.48 | 2.14 |     +87 / 58.0% |    +227 / 59.9% |  -10.5 |   +8.7% /  +20.9%
+
+=== r4/wynik-zbr-rezerwacja-mlode-gate/wynik_zbr_runda4_mlode_gate.txt
+  H2 bez HYM i HYB                     |  1175 |  +10.5% | -15.1% | -22.2% | 55.3% | 1.08 | 2.05 |     +34 / 56.0% |     +75 / 54.7% |  -22.4 |   +3.4% /   +7.2%
+  P1 bez hyb, st. x0,75, m. x1,33      |  1331 |  +19.4% | -11.3% | -19.9% | 56.0% | 1.23 | 2.12 |     +37 / 56.3% |    +226 / 55.7% |  -19.1 |   +3.7% /  +21.8%
+  S2 bez HYM i HYB, st. x0,5, m. x2    |  1329 |  +19.3% |  -7.7% | -16.3% | 57.8% | 1.32 | 2.27 |     +38 / 56.8% |    +223 / 58.7% |  -12.9 |   +3.8% /  +21.5%
+  P5 bez hyb, st. x0,6, m. x1,67       |  1335 |  +19.6% |  -9.3% | -17.8% | 57.2% | 1.29 | 2.21 |     +35 / 56.5% |    +232 / 57.9% |  -15.5 |   +3.5% /  +22.4%
+  P2 bez hyb, st. x0,33, m. x3         |  1261 |  +15.5% |  -5.3% | -13.5% | 57.6% | 1.36 | 2.38 |     +50 / 58.2% |    +145 / 56.9% |   -8.3 |   +5.0% /  +13.8%
+  P3 bez hyb, x0,5/x2 tylko koszyk glo |  1350 |  +20.5% |  -8.0% | -17.0% | 57.7% | 1.34 | 2.28 |     +48 / 57.1% |    +235 / 58.2% |  -13.7 |   +4.8% /  +22.5%
+  P4 bez hyb, st. x0,5, miejsc 40      |  1323 |  +19.0% |  -7.7% | -14.6% | 58.4% | 1.33 | 2.30 |     +60 / 58.0% |    +195 / 58.8% |  -12.8 |   +6.0% /  +18.4%
+
+=== r4/wynik-zbr-rezerwacja-u100-binance/wynik_zbr_runda4_u100_binance.txt
+  H2 bez HYM i HYB                     |  3475 |  +39.8% | -13.9% | -23.1% | 60.7% | 1.49 | 1.93 |    +833 / 62.3% |   +1371 / 59.3% |  -41.8 |  +83.3% /  +74.8%
+  P1 bez hyb, st. x0,75, m. x1,33      |  3591 |  +41.1% | -10.7% | -21.9% | 62.7% | 1.61 | 2.12 |    +955 / 64.8% |   +1358 / 60.9% |  -31.7 |  +95.5% /  +69.5%
+  S2 bez HYM i HYB, st. x0,5, m. x2    |  3909 |  +44.3% |  -7.2% | -22.9% | 65.1% | 1.90 | 2.43 |   +1049 / 66.1% |   +1559 / 64.2% |  -23.0 | +104.9% /  +76.1%
+  P5 bez hyb, st. x0,6, m. x1,67       |  3760 |  +42.8% |  -8.8% | -22.6% | 64.4% | 1.76 | 2.28 |   +1002 / 66.0% |   +1460 / 62.9% |  -26.6 | +100.2% /  +72.9%
+  P2 bez hyb, st. x0,33, m. x3         |  3686 |  +42.1% |  -6.9% | -22.9% | 66.5% | 2.23 | 2.74 |   +1003 / 68.1% |   +1395 / 64.8% |  -13.0 | +100.3% /  +69.6%
+  P3 bez hyb, x0,5/x2 tylko koszyk glo |  3833 |  +43.6% |  -7.3% | -22.7% | 63.6% | 1.86 | 2.35 |   +1083 / 64.7% |   +1453 / 62.5% |  -23.3 | +108.3% /  +69.7%
+  P4 bez hyb, st. x0,5, miejsc 40      |  3088 |  +35.5% |  -7.2% | -18.7% | 65.5% | 1.82 | 2.47 |    +605 / 66.9% |   +1235 / 64.2% |  -17.9 |  +60.5% /  +76.9%
+
+=== r4/wynik-zbr-rezerwacja-u100-gate/wynik_zbr_runda4_u100_gate.txt
+  H2 bez HYM i HYB                     |  3793 |  +43.2% | -15.0% | -24.7% | 62.0% | 1.40 | 2.18 |   +1432 / 65.4% |   +1018 / 59.2% |  -55.2 | +143.2% /  +41.8%
+  P1 bez hyb, st. x0,75, m. x1,33      |  4583 |  +50.7% | -11.8% | -21.1% | 62.7% | 1.55 | 2.31 |   +1505 / 66.7% |   +1709 / 59.2% |  -50.8 | +150.5% /  +68.2%
+  S2 bez HYM i HYB, st. x0,5, m. x2    |  4177 |  +47.0% |  -7.6% | -24.2% | 64.6% | 1.76 | 2.60 |   +1267 / 67.7% |   +1575 / 61.8% |  -28.1 | +126.7% /  +69.5%
+  P5 bez hyb, st. x0,6, m. x1,67       |  4251 |  +47.6% |  -9.1% | -23.1% | 63.8% | 1.65 | 2.47 |   +1323 / 67.0% |   +1584 / 61.0% |  -37.0 | +132.3% /  +68.2%
+  P2 bez hyb, st. x0,33, m. x3         |  3825 |  +43.5% |  -5.9% | -23.0% | 65.9% | 2.01 | 2.91 |   +1195 / 69.4% |   +1307 / 62.4% |  -17.1 | +119.5% /  +59.5%
+  P3 bez hyb, x0,5/x2 tylko koszyk glo |  4255 |  +47.7% |  -8.4% | -25.3% | 63.5% | 1.74 | 2.55 |   +1333 / 66.7% |   +1581 / 60.5% |  -30.3 | +133.3% /  +67.8%
+  P4 bez hyb, st. x0,5, miejsc 40      |  3660 |  +41.8% |  -7.4% | -17.2% | 65.2% | 1.74 | 2.66 |    +950 / 68.0% |   +1413 / 62.6% |  -24.4 |  +95.0% /  +72.4%
