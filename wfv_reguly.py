@@ -53,6 +53,8 @@ def reguly(D):
         wiek = pd.Series({s: (pd.Period(m, "M") - pd.Period(pierwszy.get(s, m), "M")).n for s in ob.index})
         med6 = MED6.loc[m_prev].reindex(ob.index); skok = (ob <= 2 * MED5p.loc[m_prev].reindex(ob.index)).fillna(False)
         pompa = (ZM3.loc[m_prev].reindex(ob.index) <= 1.0).fillna(True)
+        if os.environ.get("LISTA_STALA"):              # 27.11 "top 100 CoinGecko bez stable, tylko Gate": stala lista (kto ma dane w danym miesiacu)
+            out.setdefault("lista stala", {})[m] = set(ob.index) & set(os.environ["LISTA_STALA"].split(","))
         if os.environ.get("PROGI") == "3":           # 20.10 "zostac przy 98 z nizszym prio na mniej stabilne": top 150 + kto mlody
             out.setdefault("top 150 (wszystkie)", {})[m] = set(ob.nlargest(150).index)
             out.setdefault("_mlode", {})[m] = set(ob.nlargest(150).index) & set(wiek[wiek < 24].index)
