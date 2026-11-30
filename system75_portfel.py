@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""SYSTEM 75 — PORTFEL x1 (2026-12-01). Wybrane ustawienia z system75 (dobor 2023-24) jako osobny system: saldo 1000, bez dzwigni,
+stawka = STAWKA% salda na transakcje, najwyzej MAXP pozycji naraz (nowy sygnal bez miejsca przepada). Wynik rok po roku, spadek salda,
+najgorsze transakcje, monety. Plus pelna lista transakcji do CSV (do sygnalow TG)."""
+import os, sys, time
+import numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import swiat_u100 as U
+cd, KOSZT = U.cd, U.KOSZT
+Wd = U.zbuduj(); S, idx, n, M, fund, kol = Wd["S"], Wd["idx"], Wd["n"], Wd["M"], Wd["fund"], Wd["kol"]
+c, l, h, atr = S["c"], S["l"], S["h"], S["atr"]
+
+def nogi(Z, k, H, tp):
+    out = []
+    for t, j, typ, anul in Z:
+        if typ == 0 or t >= n - 26 - H or not (np.isfinite(c[t, j]) and np.isfinite(atr[t, j]) and atr[t, j] > 0) or not M[t, j]: continue
+        l1 = c[t, j] - k * atr[t, j]
+        if not l1 > 0: continue
+        kon = min(24, anul - 1 - t)
+        tw = next((t + q for q in range(1, kon + 1) if l[t + q, j] <= l1 * 0.99), 0)
+        if not tw: continue
+        ex, r = tw + H, None
+        if tp:
+            for q in range(1, H + 1):
+                if h[tw + q, j] >= l1 * (1 + tp / 100): ex, r = tw + q, tp; break
+        if r is None: r = (c[ex, j] / l1 - 1) * 100
+        if not np.isfinite(r): continue
+        lo = l[tw:ex + 1, j]; lo = lo[np.isfinite(lo)]
+        out.append(dict(t0=t, tw=tw, ex=ex, sym=kol[j], limit=l1, cena_syg=c[t, j], r=r - KOSZT - fund(j, tw + 0.5, ex + 1.0),
+                        m1=(lo.min() / l1 - 1) * 100 if len(lo) else 0.0))
+    return pd.DataFrame(out)
+
+def portfel(T, stawka, maxp):
+    T = T.sort_values("tw"); saldo, otw, wyn, krzywa = 1000.0, [], [], []
+    for _, e in T.iterrows():
+        for o in [o for o in otw if o[0] <= e.tw]:
+            saldo += o[1]; otw.remove(o); krzywa.append((o[0], saldo))
+        if len(otw) >= maxp: continue
+        u = saldo * stawka / 100; pnl = u * e.r / 100
+        otw.append((e.ex, pnl)); wyn.append((idx[int(e.tw)].year, pnl, e.r))
+    for o in sorted(otw): saldo += o[1]; krzywa.append((o[0], saldo))
+    k = pd.Series([s for _, s in sorted(krzywa)]); dd = (k / k.cummax() - 1).min() * 100 if len(k) else 0
+    w = pd.DataFrame(wyn, columns=["rok", "pnl", "r"]); return saldo, dd, w
+
+K3 = np.full(n, 3); Z = {p: cd.zlecenia(S, K3, prog=p, fs=True) for p in (0.0, 0.4)}
+UST = [("A  F+S, 3,0 rozst., cel +3%, 24 h", 0.0, 3.0, 24, 3), ("B  F+S, 3,0 rozst., cel +5%, 24 h", 0.0, 3.0, 24, 5),
+       ("C  F+S r>=0,4, 2,5 rozst., cel +5%, 24 h", 0.4, 2.5, 24, 5), ("D  F+S, 2,5 rozst., cel +3%, 24 h", 0.0, 2.5, 24, 3),
+       ("E  F+S, 4,0 rozst., cel +5%, 24 h", 0.0, 4.0, 24, 5), ("SNP dzis (r>=0,4, 2,0, 24 h, bez celu)", 0.4, 2.0, 24, 0)]
+G = os.environ.get("GIELDA", "gate")
+for nz, pr, k, H, tp in UST:
+    T = nogi(Z[pr], k, H, tp); T["rok"] = idx[T.tw.astype(int)].year
+    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:1]}.csv", index=False)
+    print(f"\n======== {nz}: {len(T)} transakcji, WR {100*(T.r>0).mean():.1f}%, sr {T.r.mean():+.2f}%, najgorsze: "
+          + ", ".join(f"{s} {r:+.1f}%" for s, r in T.nsmallest(5, "r")[["sym", "r"]].values))
+    print("   najczestsze monety:", T.sym.value_counts().head(12).to_dict())
+    print("   miesiecy na minusie (suma r):", int((T.groupby(idx[T.tw.astype(int)].strftime('%Y-%m')).r.sum() < 0).sum()), "z", T.groupby(idx[T.tw.astype(int)].strftime('%Y-%m')).ngroups)
+    for st, mp in ((10, 10), (20, 5), (33, 3)):
+        sal, dd, w = portfel(T, st, mp)
+        lata = " | ".join(f"{y}: {g.pnl.sum():+.0f} USDT ({len(g)} tx, WR {100*(g.r>0).mean():.0f}%)" for y, g in w.groupby("rok"))
+        print(f"   stawka {st}% salda, max {mp} naraz: saldo {sal:.0f}, spadek {dd:.1f}% | {lata}")
