@@ -1,0 +1,34 @@
+name: zbr_kontekst
+on: { workflow_dispatch: { inputs: { lista: { default: "" } } } }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  wfv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        gielda: [gate, binance]
+        war:
+          - { nazwa: "baza", fnl: "144", one: "0", ktx: "" }
+          - { nazwa: "trzymanie48", fnl: "576", one: "48", ktx: "" }
+          - { nazwa: "kontekst0", fnl: "144", one: "0", ktx: "0" }
+          - { nazwa: "kontekst05", fnl: "144", one: "0", ktx: "0.5" }
+          - { nazwa: "trzym48_kontekst05", fnl: "576", one: "48", ktx: "0.5" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: gh release download zestaw-gb-20102026 --pattern 'gb_1h_${{ matrix.gielda }}.parquet' --pattern gb_funding.parquet --pattern 'gb_m1_*.parquet' --pattern 'gb_wolumen_*.parquet' --pattern gb_lista.csv --clobber
+      - run: |
+          SP=/tmp/claude-0/-root-ProjektHAI/d0ab66b8-17c0-4ede-8590-1a5f17719aaa/scratchpad
+          mkdir -p /tmp/opencode $SP/m5 $SP/m1 && ln -s "$GITHUB_WORKSPACE" /tmp/opencode/HAI-badania
+          K=$([ "${{ matrix.gielda }}" = binance ] && echo m5b || echo m5g)
+          mkdir -p tary && cd tary && gh release download zestaw-gb-20102026 --pattern "${K}_*.tar" --clobber
+          for t in ${K}_*.tar; do tar -xf $t -C $SP && rm $t; done
+          mv $SP/$K/* $SP/m5/ && ls $SP/m5 | wc -l
+      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} SWIAT=u100 ZBR_REGULA="lista stala" LISTA_STALA="${{ inputs.lista }}" FNL_H5=${{ matrix.war.fnl }} ONE_H=${{ matrix.war.one }} KONTEKST="${{ matrix.war.ktx }}" WARIANTY=H2 python -W ignore zbr_rezerwacja.py | tee "wynik_kontekst_${{ matrix.war.nazwa }}_${{ matrix.gielda }}.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "wynik-kontekst-${{ matrix.war.nazwa }}-${{ matrix.gielda }}", path: "wynik_*.txt" }

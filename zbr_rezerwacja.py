@@ -130,6 +130,8 @@ def podsumuj(nz, Wd, tekst, pm):
     print(f"\n---------------- {nz}\n{ln.strip()}", flush=True)
     print(f"  polowy (bez trendu, podzial {idx[min(pm, n - 1)]:%Y-%m-%d}): 1. {R['p1']:+7.0f} USDT, {R['n1']} tx, WR {R['w1']:.1f}%, PF {R['f1']:.2f} | "
           f"2. {R['p2']:+7.0f} USDT, {R['n2']} tx, WR {R['w2']:.1f}%, PF {R['f2']:.2f} | srednia z 1% najgorszych tx {R['ogon']:+.1f} USDT")
+    _rk = idx[np.clip(tx.pl.astype(int).to_numpy(), 0, n - 1)].year
+    print("  lata: " + " | ".join(f"{y}: {g_.pnl.sum():+.0f} USDT, {len(g_)} tx, WR {(g_.pnl > 0).mean():.0%}" for y, g_ in tx.groupby(_rk)))
     print("  zrodla: " + " | ".join(f"{s} {len(g_)} tx WR {(g_.pnl > 0).mean():.0%} {g_.pnl.sum():+.0f}" for s, g_ in tx.groupby("sys")))
     for ss, (w, tr, od_, P) in STAN.items():
         o = pd.DataFrame([(cz, P[i]["sys"], pw, P[i]["r1"]) for cz, i, ng, pw, _ in od_ if ng == 0], columns=["t", "sys", "pow", "r"])

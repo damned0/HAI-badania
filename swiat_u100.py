@@ -50,11 +50,20 @@ def zbuduj(regula=os.environ.get("ZBR_REGULA", "wiek >= 24 m., top 100")):
     K3 = np.full(n, 3); Z = cd.zlecenia(S, K3); Zd = cd.zlecenia(S, K3, siatka=True)
     P = (W.nogi_dok(S, Zd, "proc", 0.14, 48, 0.01, "DEV", 50, 100, (25, 50)) +
          W.nogi_dok(S, Z, "atr", 2.0, 24, 0.01, "SNP", 50, 100, (50, 100)))
-    P += [e for e in W.nogi_fnl(S, kol, idx, 0.0075, 0.10, 144) if 0 <= int(e["tz"]) < n and M[int(e["tz"]), e["j"]]]
+    FNL_H5 = int(os.environ.get("FNL_H5", "144"))                 # 30.11: trzymanie FNL w swiecach 5m (144 = 12 h, 576 = 48 h)
+    P += [e for e in W.nogi_fnl(S, kol, idx, 0.0075, 0.10, FNL_H5) if 0 <= int(e["tz"]) < n and M[int(e["tz"]), e["j"]]]
+    ONE_H = int(os.environ.get("ONE_H", "0"))                     # 30.11: >0 = wyjscie ONE po ONE_H godzinach (zamkniecie 1h), zamiast 12 h z m1
+    c_, l_ = S["c"], S["l"]
     N1 = pd.read_parquet(os.path.join(TU, f"gb_m1_{GIELDA}.parquet")); N1 = N1[(N1.d == 0.06) & N1.sym.isin(kol)]
     for s_, mw, mx, lim_, r_, m1_ in zip(N1.sym, N1.ms_wej, N1.ms_wyj, N1.lim, N1.r, N1.m1):
         t1 = (mw - t0) / HMS
         if 0 <= int(t1) < n - 13 and M[int(t1), J[s_]]:
+            if ONE_H > 0:
+                a_ = int(np.ceil(t1)); ex = min(a_ + ONE_H, n - 1); cx = c_[ex, J[s_]]
+                if not np.isfinite(cx): continue
+                po = l_[a_:ex + 1, J[s_]]; po = po[np.isfinite(po)]
+                r_ = (cx / lim_ - 1) * 100 - KOSZT; mx = (ex + 1) * HMS + t0
+                m1_ = min(m1_, (po.min() / lim_ - 1) * 100) if len(po) else m1_
             P.append(dict(sys="ONE", j=J[s_], t1=t1, wyj=(mx - t0) / HMS, r1=r_, w1=50.0, t2=None, ce1=lim_, m1=m1_))
     z.PRI["ONE"] = 6
     # HYB (wfv_hyb_czas_portfel, wariant cel/stop jak live)
@@ -93,7 +102,18 @@ def zbuduj(regula=os.environ.get("ZBR_REGULA", "wiek >= 24 m., top 100")):
     hyb_ok = (int(min(hy)), int(max(hy)) + 1) if hy else (od, n)
     bl = pd.Series((sp <= -0.08).astype(float)).rolling(24, min_periods=1).max().to_numpy() > 0
     hh_ = lambda x: min(max(int(x), 0), n - 1)
-    krach = lambda e, czas: 0.0 if (bl[hh_(czas)] and e["sys"] in KRACH_ZR) else 1.0
+    # 30.11 KONTEKST: BTC 10-40% pod szczytem (rekord od 2021: 69 000) i nizej niz 30 dni temu -> stawka x KONTEKST (pusty = wylaczone).
+    # Tylko zamkniete swiece przed godzina wejscia.
+    KTX = os.environ.get("KONTEKST", "")
+    zly = np.zeros(n, bool)
+    if KTX != "" and "BTC" in J:
+        b_ = pd.Series(S0["cz"][:, J["BTC"]]).ffill().to_numpy()
+        szczyt = np.maximum.accumulate(np.where(np.isfinite(b_), b_, 0)); szczyt = np.maximum(szczyt, 69000.0)
+        dd_ = b_ / szczyt - 1; r30 = np.full(n, np.nan); r30[720:] = b_[720:] / b_[:-720] - 1
+        z0 = (dd_ > -0.40) & (dd_ <= -0.10) & (r30 < 0); zly[1:] = z0[:-1]
+        print(f"  KONTEKST x{KTX}: zla strefa {zly[320:].mean():.1%} godzin", flush=True)
+    kmn = float(KTX) if KTX != "" else 1.0
+    krach = lambda e, czas: 0.0 if (bl[hh_(czas)] and e["sys"] in KRACH_ZR) else (kmn if zly[hh_(czas)] and e["sys"] in SYS4 + ["HYB"] else 1.0)
     print(f"=== SWIAT U100 (zasada na tamten dzien): gielda {GIELDA.upper()}, {idx[od]:%Y-%m-%d}..{idx[-1]:%Y-%m-%d}, "
           f"nog " + ", ".join(f"{s} {sum(e['sys'] == s for e in P)}" for s in SYS4 + ["HYB"]) +
           f"; okres HYB {idx[hyb_ok[0]]:%Y-%m-%d}..{idx[min(hyb_ok[1], n - 1)]:%Y-%m-%d} (czas {time.time() - t_:.0f} s)", flush=True)
