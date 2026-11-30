@@ -53,7 +53,7 @@ for cel in os.environ.get("CEL", "yx24,yx72,y24").split(","):
         y = tr[cel].clip(tr[cel].quantile(.01), tr[cel].quantile(.99))
         mdl = lgb.LGBMRegressor(n_estimators=300, learning_rate=0.03, num_leaves=31, min_child_samples=500, subsample=0.7, subsample_freq=1,
                                 colsample_bytree=0.7, verbose=-1, n_jobs=4).fit(tr[CE], y)
-        te = te[["t","s","y24","yx24","y72","yx72"]].assign(p=mdl.predict(te[CE]))
+        te = te[["t","s","y24","yx24","y72","yx72","rk_obrot_log"]].assign(p=mdl.predict(te[CE]))
         P.append(te)
         print(f"  {cel} {m}: trening {len(tr)}, test {len(te)}, IC miesiaca {te.p.corr(te[cel], method='spearman'):+.4f}", flush=True)
         if cel == "yx24" and m == start[-1]:
@@ -75,4 +75,18 @@ for cel in os.environ.get("CEL", "yx24,yx72,y24").split(","):
     gora = P[P.dec >= 0.9]
     print(f"   najwyzszy decyl prognozy: trafnosc 'wzrost w 24 h' {100*(gora.y24>0).mean():.1f}% vs wszystkie {100*(P.y24>0).mean():.1f}%; "
           f"'lepiej niz rynek' {100*(gora.yx24>0).mean():.1f}% vs {100*(P.yx24>0).mean():.1f}%", flush=True)
+    dec = pd.qcut(P.dec, 10, labels=False)
+    print("   decyle prognozy (0 = najgorsza): sr. zwrot 24 h % | wzgl. rynku 24 h % | wzrost % | ile")
+    for k, gq in P.groupby(dec):
+        print(f"     {k}: {100*(np.exp(gq.y24)-1).mean():+.3f} | {100*(np.exp(gq.yx24)-1).mean():+.3f} | {100*(gq.y24>0).mean():.1f} | {len(gq)}")
+    pl = Q[Q.rk_obrot_log >= 0.8]
+    for nm, msk in (("plynne top5", None), ("plynne bez dolnych 20% prognozy", 1)):
+        if msk is None:
+            tp = pl.sort_values("p", ascending=False).groupby("t").head(5).groupby("t").y24.mean()
+        else:
+            pl2 = pl.assign(rr=pl.groupby("t").p.rank(pct=True)); tp = pl2[pl2.rr > 0.2].groupby("t").y24.mean()
+        rk = pl.groupby("t").y24.mean().reindex(tp.index)
+        z = pd.DataFrame({"n": np.exp(tp) - 1 - (0.002 if msk is None else 0), "r": np.exp(rk) - 1}); z["rok"] = z.index.year
+        for y, gq in z.groupby("rok"):
+            print(f"   {nm} {y}: srednio dziennie {100*gq.n.mean():+.3f}% (cale plynne {100*gq.r.mean():+.3f}%)")
     P.to_parquet(f"prognozy_{cel}.parquet")

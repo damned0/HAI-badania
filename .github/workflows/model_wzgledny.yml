@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      matrix: { cel: [yx24, yx72, y24] }
+      matrix: { cel: [yx24, yx72] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,4 +17,8 @@ jobs:
       - run: set -o pipefail; DANE=$PWD/dane CEL=${{ matrix.cel }} python -W ignore model_wzgledny.py 2>&1 | grep -v "RuntimeWarning\|result = getattr" | tee wynik_model_${{ matrix.cel }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "model-${{ matrix.cel }}", path: "wynik_*.txt" }
+        with:
+          name: "model-${{ matrix.cel }}"
+          path: |
+            wynik_*.txt
+            prognozy_*.parquet
