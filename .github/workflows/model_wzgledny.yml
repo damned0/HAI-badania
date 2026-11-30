@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "lightgbm==4.6.0"
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "lightgbm==4.6.0" "scikit-learn>=1.4"
       - run: mkdir -p dane && cd dane && gh release download pelne-1h-20261130 --pattern pelne_1h.tar && tar -xf pelne_1h.tar && rm pelne_1h.tar && ls 1h | wc -l
       - run: set -o pipefail; DANE=$PWD/dane CEL=${{ matrix.cel }} python -W ignore model_wzgledny.py 2>&1 | grep -v "RuntimeWarning\|result = getattr" | tee wynik_model_${{ matrix.cel }}.txt
       - uses: actions/upload-artifact@v4
