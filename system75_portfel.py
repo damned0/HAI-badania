@@ -42,14 +42,20 @@ def portfel(T, stawka, maxp):
     k = pd.Series([s for _, s in sorted(krzywa)]); dd = (k / k.cummax() - 1).min() * 100 if len(k) else 0
     w = pd.DataFrame(wyn, columns=["rok", "pnl", "r"]); return saldo, dd, w
 
-K3 = np.full(n, 3); Z = {p: cd.zlecenia(S, K3, prog=p, fs=True) for p in (0.0, 0.4)}
+KG = int(os.environ.get("KG", "3")); K3 = np.full(n, KG)
+LUZ = os.environ.get("LUZNE") == "1"          # 01.12: poluzowane reguly (wiecej transakcji) — zapis transakcji do testu filtra modelem
+Z = {(p, f): cd.zlecenia(S, K3, prog=p, fs=f) for p in ((0.0, 0.4, 0.6, 0.8) if LUZ else (0.0, 0.4)) for f in ((True, False) if LUZ else (True,))}
+UST_LUZ = [("L1 F+S, 2,5, cel +5%", 0.0, True, 2.5, 24, 5), ("L2 F+S, 2,0, cel +5%", 0.0, True, 2.0, 24, 5),
+           ("L3 bez F+S r>=0,6, 3,0, cel +5%", 0.6, False, 3.0, 24, 5), ("L4 bez F+S r>=0,4, 3,0, cel +5%", 0.4, False, 3.0, 24, 5),
+           ("L5 bez F+S r>=0,8, 2,5, cel +5%", 0.8, False, 2.5, 24, 5), ("L6 bez F+S r>=0, 3,0, cel +5%", 0.0, False, 3.0, 24, 5),
+           ("L7 F+S, 3,0, cel +5% (=B)", 0.0, True, 3.0, 24, 5), ("L8 SNP dzis", 0.4, True, 2.0, 24, 0)]
 UST = [("A  F+S, 3,0 rozst., cel +3%, 24 h", 0.0, 3.0, 24, 3), ("B  F+S, 3,0 rozst., cel +5%, 24 h", 0.0, 3.0, 24, 5),
        ("C  F+S r>=0,4, 2,5 rozst., cel +5%, 24 h", 0.4, 2.5, 24, 5), ("D  F+S, 2,5 rozst., cel +3%, 24 h", 0.0, 2.5, 24, 3),
        ("E  F+S, 4,0 rozst., cel +5%, 24 h", 0.0, 4.0, 24, 5), ("SNP dzis (r>=0,4, 2,0, 24 h, bez celu)", 0.4, 2.0, 24, 0)]
 G = os.environ.get("GIELDA", "gate")
-for nz, pr, k, H, tp in UST:
-    T = nogi(Z[pr], k, H, tp); T["rok"] = idx[T.tw.astype(int)].year
-    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:1]}.csv", index=False)
+for nz, pr, fs_, k, H, tp in (UST_LUZ if LUZ else [(a, b, True, c, d, e) for a, b, c, d, e in UST]):
+    T = nogi(Z[(pr, fs_)], k, H, tp); T["rok"] = idx[T.tw.astype(int)].year
+    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:2].strip()}_kg{KG}.csv", index=False)
     print(f"\n======== {nz}: {len(T)} transakcji, WR {100*(T.r>0).mean():.1f}%, sr {T.r.mean():+.2f}%, najgorsze: "
           + ", ".join(f"{s} {r:+.1f}%" for s, r in T.nsmallest(5, "r")[["sym", "r"]].values))
     print("   najczestsze monety:", T.sym.value_counts().head(12).to_dict())
