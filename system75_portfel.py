@@ -10,10 +10,11 @@ cd, KOSZT = U.cd, U.KOSZT
 Wd = U.zbuduj(); S, idx, n, M, fund, kol = Wd["S"], Wd["idx"], Wd["n"], Wd["M"], Wd["fund"], Wd["kol"]
 c, l, h, atr = S["c"], S["l"], S["h"], S["atr"]
 
+PRZEDL = int(os.environ.get("PRZEDL", "0"))
 def nogi(Z, k, H, tp):
     out = []
     for t, j, typ, anul in Z:
-        if typ == 0 or t >= n - 26 - H or not (np.isfinite(c[t, j]) and np.isfinite(atr[t, j]) and atr[t, j] > 0) or not M[t, j]: continue
+        if typ == 0 or t >= n - 26 - H - PRZEDL or not (np.isfinite(c[t, j]) and np.isfinite(atr[t, j]) and atr[t, j] > 0) or not M[t, j]: continue
         l1 = c[t, j] - k * atr[t, j]
         if not l1 > 0: continue
         kon = min(24, anul - 1 - t)
@@ -24,6 +25,12 @@ def nogi(Z, k, H, tp):
             for q in range(1, H + 1):
                 if h[tw + q, j] >= l1 * (1 + tp / 100): ex, r = tw + q, tp; break
         if r is None: r = (c[ex, j] / l1 - 1) * 100
+        if PRZEDL and r - KOSZT < 0:          # 01.12: strata po H -> czekaj do PRZEDL h na powrot do wejscia + koszt + 0,2%
+            be = KOSZT + 0.2; ex2 = ex + PRZEDL
+            for q in range(ex + 1, ex + PRZEDL + 1):
+                if h[q, j] >= l1 * (1 + be / 100): ex2, r = q, be; break
+            else: r = (c[ex2, j] / l1 - 1) * 100
+            ex = ex2
         if not np.isfinite(r): continue
         lo = l[tw:ex + 1, j]; lo = lo[np.isfinite(lo)]
         out.append(dict(t0=t, tw=tw, ex=ex, sym=kol[j], limit=l1, cena_syg=c[t, j], r=r - KOSZT - fund(j, tw + 0.5, ex + 1.0),
@@ -53,9 +60,11 @@ UST = [("A  F+S, 3,0 rozst., cel +3%, 24 h", 0.0, 3.0, 24, 3), ("B  F+S, 3,0 roz
        ("C  F+S r>=0,4, 2,5 rozst., cel +5%, 24 h", 0.4, 2.5, 24, 5), ("D  F+S, 2,5 rozst., cel +3%, 24 h", 0.0, 2.5, 24, 3),
        ("E  F+S, 4,0 rozst., cel +5%, 24 h", 0.0, 4.0, 24, 5), ("SNP dzis (r>=0,4, 2,0, 24 h, bez celu)", 0.4, 2.0, 24, 0)]
 G = os.environ.get("GIELDA", "gate")
+WYB = os.environ.get("WYBOR", "").split()
+if WYB: UST_LUZ = [u for u in UST_LUZ if u[0][:2].strip() in WYB]
 for nz, pr, fs_, k, H, tp in (UST_LUZ if LUZ else [(a, b, True, c, d, e) for a, b, c, d, e in UST]):
     T = nogi(Z[(pr, fs_)], k, H, tp); T["rok"] = idx[T.tw.astype(int)].year
-    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:2].strip()}_kg{KG}.csv", index=False)
+    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:2].strip()}_kg{KG}_p{PRZEDL}.csv", index=False)
     print(f"\n======== {nz}: {len(T)} transakcji, WR {100*(T.r>0).mean():.1f}%, sr {T.r.mean():+.2f}%, najgorsze: "
           + ", ".join(f"{s} {r:+.1f}%" for s, r in T.nsmallest(5, "r")[["sym", "r"]].values))
     print("   najczestsze monety:", T.sym.value_counts().head(12).to_dict())
