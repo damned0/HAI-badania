@@ -21,7 +21,7 @@ jobs:
           mkdir -p tary && cd tary && gh release download zestaw-gb-20102026 --pattern "${K}_*.tar" --clobber
           for t in ${K}_*.tar; do tar -xf $t -C $SP && rm $t; done
           mv $SP/$K/* $SP/m5/ && ls $SP/m5 | wc -l
-      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} SWIAT=u100 ZBR_REGULA="lista stala" LISTA_STALA="$(cat lista_cg_gate${{ matrix.lista }}.txt)" LUZNE=1 KG=3 PRZEDL=24 WYBOR="L7 L8" PONOW=$([ "${{ matrix.w }}" = ponow -o "${{ matrix.w }}" = drab34p ] \&\& echo 1) DRABINA="$(case ${{ matrix.w }} in drab3) echo 3.0:5;; drab34p) echo 3.0:5 4.0:5;; esac)" python -W ignore system75_portfel.py | tee "wynik_przedl_${{ matrix.gielda }}_${{ matrix.w }}_${{ matrix.lista }}.txt"
+      - run: set -o pipefail; GIELDA=${{ matrix.gielda }} SWIAT=u100 ZBR_REGULA="lista stala" LISTA_STALA="$(cat lista_cg_gate${{ matrix.lista }}.txt)" LUZNE=1 KG=3 PRZEDL=24 WYBOR="L7 L8" PONOW=$([ "${{ matrix.w }}" = ponow -o "${{ matrix.w }}" = drab34p ] && echo 1) DRABINA="$(case ${{ matrix.w }} in drab3) echo 3.0:5;; drab34p) echo 3.0:5 4.0:5;; esac)" python -W ignore system75_portfel.py | tee "wynik_przedl_${{ matrix.gielda }}_${{ matrix.w }}_${{ matrix.lista }}.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
