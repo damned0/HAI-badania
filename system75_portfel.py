@@ -11,6 +11,11 @@ Wd = U.zbuduj(); S, idx, n, M, fund, kol = Wd["S"], Wd["idx"], Wd["n"], Wd["M"],
 c, l, h, atr = S["c"], S["l"], S["h"], S["atr"]
 
 PRZEDL = int(os.environ.get("PRZEDL", "0"))
+RNG_H = int(os.environ.get("RNG_H", "0"))       # 03.12: glebokosc limitu liczona od rozpietosci ostatnich RNG_H godzin (0 = rozstep 14 h)
+if RNG_H:
+    _hh = pd.DataFrame(h).rolling(RNG_H, min_periods=RNG_H).max().values; _ll = pd.DataFrame(l).rolling(RNG_H, min_periods=RNG_H).min().values
+    atr = _hh - _ll
+DZIEL = os.environ.get("DRAB_DZIEL") == "1"   # 03.12: drabinka z limitem na monete — stawka dzielona na nogi, moneta = jedno miejsce
 PONOW = os.environ.get("PONOW") == "1"     # 01.12: po wyjsciu z zyskiem w oknie 24 h zlecenie staje ponownie (ta sama cena)
 def nogi(Z, k, H, tp):
     out = []
@@ -47,10 +52,12 @@ def portfel(T, stawka, maxp):
     for _, e in T.iterrows():
         for o in [o for o in otw if o[0] <= e.tw]:
             saldo += o[1]; otw.remove(o); krzywa.append((o[0], saldo))
-        if len(otw) >= maxp: continue
-        u = saldo * stawka / 100; pnl = u * e.r / 100
-        otw.append((e.ex, pnl)); wyn.append((idx[int(e.tw)].year, pnl, e.r))
-    for o in sorted(otw): saldo += o[1]; krzywa.append((o[0], saldo))
+        zaj = {o[2] for o in otw}
+        if e.sym not in zaj and len(zaj) >= maxp: continue
+        if not DZIEL and len(otw) >= maxp: continue
+        u = saldo * stawka / 100 * float(e.get("w", 1.0)); pnl = u * e.r / 100
+        otw.append((e.ex, pnl, e.sym)); wyn.append((idx[int(e.tw)].year, pnl, e.r))
+    for o in sorted(otw, key=lambda x: x[0]): saldo += o[1]; krzywa.append((o[0], saldo))
     k = pd.Series([s for _, s in sorted(krzywa)]); dd = (k / k.cummax() - 1).min() * 100 if len(k) else 0
     w = pd.DataFrame(wyn, columns=["rok", "pnl", "r"]); return saldo, dd, w
 
@@ -67,12 +74,17 @@ UST = [("A  F+S, 3,0 rozst., cel +3%, 24 h", 0.0, 3.0, 24, 3), ("B  F+S, 3,0 roz
 G = os.environ.get("GIELDA", "gate")
 WYB = os.environ.get("WYBOR", "").split()
 if WYB: UST_LUZ = [u for u in UST_LUZ if u[0][:2].strip() in WYB]
+if os.environ.get("K_LISTA"):     # 03.12: kilka glebokosci dla wybranych wariantow
+    UST_LUZ = [(f"{u[0]} | k={kk}",) + u[1:3] + (float(kk),) + u[4:] for u in UST_LUZ for kk in os.environ["K_LISTA"].split()]
 for nz, pr, fs_, k, H, tp in (UST_LUZ if LUZ else [(a, b, True, c, d, e) for a, b, c, d, e in UST]):
-    T = nogi(Z[(pr, fs_)], k, H, tp)
+    T = nogi(Z[(pr, fs_)], k, H, tp); T["w"] = 1.0
+    _dr = os.environ.get("DRABINA", "").split()
+    if DZIEL and _dr: T["w"] = 1.0 / (1 + len(_dr))
     for d in os.environ.get("DRABINA", "").split():     # 01.12: dodatkowe glebsze zlecenia "k:cel" z tego samego sygnalu jako osobne transakcje
-        k2, tp2 = map(float, d.split(":")); T = pd.concat([T, nogi(Z[(pr, fs_)], k2, H, int(tp2))], ignore_index=True)
+        k2, tp2 = map(float, d.split(":")); T2 = nogi(Z[(pr, fs_)], k2, H, int(tp2)); T2["w"] = T["w"].iloc[0] if len(T) else 1.0
+        T = pd.concat([T, T2], ignore_index=True)
     T["rok"] = idx[T.tw.astype(int)].year
-    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:2].strip()}_kg{KG}_p{PRZEDL}.csv", index=False)
+    T.assign(czas_syg=idx[T.t0.astype(int)], czas_wej=idx[T.tw.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"s75_tx_{G}_{nz[:2].strip()}_k{k}_kg{KG}_p{PRZEDL}_r{RNG_H}.csv", index=False)
     print(f"\n======== {nz}: {len(T)} transakcji, WR {100*(T.r>0).mean():.1f}%, sr {T.r.mean():+.2f}%, najgorsze: "
           + ", ".join(f"{s} {r:+.1f}%" for s, r in T.nsmallest(5, "r")[["sym", "r"]].values))
     print("   najczestsze monety:", T.sym.value_counts().head(12).to_dict())
