@@ -48,7 +48,9 @@ def transakcje(D, y, tp, s):
         if not np.isfinite(r): continue
         dno = (mn / e - 1) * 100 if np.isfinite(mn) else 0.0
         if s and y == 0 and dno <= -s and r > -s - POSL: r = -s - POSL      # stary sposob: stop trafiony juz w swiecy wypelnienia
-        out.append(dict(t0=t, tq=q, ex=ex, sym=kol[j], e=e, r=r - KOSZT - fund(j, q + 0.5, ex + 1.0), dno=dno))
+        seg = l[q + 1:ex + 1, j]; hdno = int(np.nanargmin(seg)) + 1 if np.isfinite(seg).any() else 0
+        out.append(dict(t0=t, tq=q, ex=ex, sym=kol[j], e=e, r=r - KOSZT - fund(j, q + 0.5, ex + 1.0), dno=dno,
+                        h_dno=hdno, h_poz=ex - q, rozst=atr[t, j] / c[t, j] * 100))
     return pd.DataFrame(out)
 
 def na_marzy(T, L, s):
@@ -57,6 +59,12 @@ def na_marzy(T, L, s):
     return np.where(T.dno <= lik, -100.0, T.r * L)
 
 Z = {(p): cd.zlecenia(S, np.full(n, 3), prog=p, fs=True) for p in (0.0, 0.4)}
+if os.environ.get("ZAPISZ"):      # 03.12: pelna lista transakcji jednego wariantu "prog:k:odb:cel:stop"
+    for w in os.environ["ZAPISZ"].split():
+        pr, k, y, tp, s_ = map(float, w.split(":")); T = transakcje(dotkniecia(Z[pr], k), y, tp, s_)
+        T.assign(czas_wej=idx[T.tq.astype(int)], czas_wyj=idx[T.ex.astype(int)]).to_csv(f"noz_tx_{G}_{w.replace(':', '_')}.csv", index=False)
+        print("zapisano", w, len(T))
+    sys.exit(0)
 wiersze = []
 for pr in (0.0, 0.4):
     for k in (2.0, 3.0, 4.0):
