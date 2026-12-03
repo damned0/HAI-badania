@@ -41,8 +41,15 @@ def nogi(Z, k, H, tp):
             if not np.isfinite(r): break
             lo = l[tw:ex + 1, j]; lo = lo[np.isfinite(lo)]
             rn = r - KOSZT - fund(j, tw + 0.5, ex + 1.0)
-            out.append(dict(t0=t, tw=tw, ex=ex, sym=kol[j], limit=l1, cena_syg=c[t, j], r=rn, k=k,
-                            m1=(lo.min() / l1 - 1) * 100 if len(lo) else 0.0))
+            dd = dict(t0=t, tw=tw, ex=ex, sym=kol[j], limit=l1, cena_syg=c[t, j], r=rn, k=k,
+                      m1=(lo.min() / l1 - 1) * 100 if len(lo) else 0.0)
+            if os.environ.get("ZASIEG") == "1":     # 03.12: ile sygnalow dochodzi do +X% (niezaleznie od wyjscia) i jak gleboko przed tym
+                hh_ = h[tw + 1:tw + 49, j]; ll_ = l[tw:tw + 49, j]
+                for X in (1, 2, 3, 5, 10):
+                    q_ = np.flatnonzero(hh_ >= l1 * (1 + X / 100))
+                    dd[f"h{X}"] = int(q_[0]) + 1 if len(q_) else 0
+                    dd[f"dno{X}"] = (np.nanmin(ll_[:int(q_[0]) + 2]) / l1 - 1) * 100 if len(q_) else (np.nanmin(ll_) / l1 - 1) * 100
+            out.append(dd)
             if not (PONOW and rn > 0 and ex - t < kon): break
             start = ex - t + 1
     return pd.DataFrame(out)
