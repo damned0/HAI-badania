@@ -68,7 +68,10 @@ SPEC = {"H1": dict(op="H1 bez HYM", bez=("HYM",)), "H2": dict(op="H2 bez HYM i H
         "R4": dict(op="R4 H2 + rezerwa dokl. 0%", bez=("HYM", "HYB"), rz=0.0),
         "O1": dict(op="O1 bez HYM, stawka ONE x0,5", bez=("HYM",), ms={"ONE": 0.5}),
         "O2": dict(op="O2 bez HYM, ONE najwyzej 6 naraz", bez=("HYM",), kwoty={"ONE": 6}),
-        "O3": dict(op="O3 bez HYM, ONE najwyzej 10 naraz", bez=("HYM",), kwoty={"ONE": 10})}
+        "O3": dict(op="O3 bez HYM, ONE najwyzej 10 naraz", bez=("HYM",), kwoty={"ONE": 10}),
+        # 04.12: ZBR od 03.12 kopiuje tylko SNP i DEV
+        "Z1": dict(op="Z1 tylko SNP + DEV (jak live od 03.12)", bez=("HYM", "HYB", "FNL", "ONE")),
+        "Z2": dict(op="Z2 tylko SNP", bez=("HYM", "HYB", "FNL", "ONE", "DEV"))}
 TRYB = ["A"]; STAN = {}; ZL = {}
 _GRAJ = U.graj
 
