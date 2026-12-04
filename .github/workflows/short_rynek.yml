@@ -1,5 +1,5 @@
 name: short_rynek
-on: { workflow_dispatch: {} }
+on: { workflow_dispatch: { inputs: { wybor: { default: "" } } } }
 env: { GH_TOKEN: "${{ github.token }}" }
 jobs:
   s:
@@ -13,7 +13,7 @@ jobs:
       - run: |
           mkdir -p pelne && cd pelne && gh release download pelne-1h-20261130 --pattern pelne_1h.tar --pattern pelne_dod.tar --clobber
           tar -xf pelne_1h.tar && tar -xf pelne_dod.tar && rm *.tar
-      - run: set -o pipefail; PELNE=pelne python -W ignore short_rynek.py | tee wynik_short_rynek.txt
+      - run: set -o pipefail; WYBOR="${{ inputs.wybor }}" PELNE=pelne python -W ignore short_rynek.py | tee wynik_short_rynek.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -21,3 +21,4 @@ jobs:
           path: |
             wynik_*.txt
             short_rynek.csv
+            spr_*.csv

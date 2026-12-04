@@ -116,6 +116,38 @@ def portfel(P, stawka=200.0, maks=5):
     for (e2, r2, y2) in otw: sal += stawka * r2 / 100; lata[y2] = lata.get(y2, 0) + stawka * r2 / 100
     return sal, mdd, wz, lata
 
+WYBOR = os.environ.get("WYBOR", "")
+if WYBOR:      # 04.12 sprawdzenie wybranych wariantow: "wej:H:cel:bramka:moneta" oddzielone spacja
+    wiek_d = wiek / 24
+    for w in WYBOR.split():
+        wej, Hh_, tp, bn, mn = w.split(":"); Hh_, tp = int(Hh_), int(tp)
+        G = generuj(wej, Hh_, tp); tt, jj = G.t.to_numpy(), G.j.to_numpy()
+        sel = BR[bn][tt] & (SLABA[tt, jj] if mn == "slabe30%" else True)
+        P = G[sel].reset_index(drop=True); sal, mdd, wz, lata = portfel(P)
+        P["wziete"] = wz; P["sym"] = [kol[j] for j in P.j]; P["martwa"] = P.sym.isin(MARTWE); P["czas"] = idx[P.f.to_numpy()]
+        P["wiek_d"] = wiek_d[P.t.to_numpy(), P.j.to_numpy()]
+        # indeks altow w tym samym oknie (short: zysk gdy indeks spada)
+        P["rynek"] = (1 - ind[P.ex.to_numpy()] / ind[P.f.to_numpy()]) * 100
+        P.to_csv(f"spr_{w.replace(':', '_').replace('%', '')}.csv", index=False)
+        W_ = P[P.wziete]; r = W_.r.to_numpy()
+        # saldo krok po kroku (stala stawka 200) i spadek % od szczytu
+        ev = sorted([(e, 200 * x / 100) for e, x in zip(W_.ex, W_.r)]); eq = 1000 + np.cumsum([x for _, x in ev])
+        szc = np.maximum.accumulate(np.concatenate([[1000], eq])); dd = ((np.concatenate([[1000], eq]) / szc) - 1).min() * 100
+        mies = W_.groupby(W_.czas.dt.to_period("M")).r.sum() * 2      # % startowego 1000 w miesiacu
+        so = np.sort(r)[::-1]; k1 = max(1, len(r) // 100)
+        print(f"\n######## {w}: wziete {len(W_)} (z {len(P)}), WR {100*(r>0).mean():.1f}%, sr {r.mean():+.2f}%, PF {r[r>0].sum()/-r[r<0].sum():.2f}")
+        print(f"  spadek salda od szczytu {dd:.1f}% | miesiecy na plusie {100*(mies>0).mean():.0f}% z {len(mies)} | najgorszy miesiac {mies.min():+.1f}% | najlepszy {mies.max():+.1f}%")
+        print(f"  zysk bez najlepszego 1% transakcji: sr {so[k1:].mean():+.2f}% | najgorsza tx {r.min():+.1f}% | najlepsza {r.max():+.1f}%")
+        print(f"  martwe monety: {W_.martwa.mean()*100:.0f}% tx, sr {W_.r[W_.martwa].mean():+.2f}% | zywe sr {W_.r[~W_.martwa].mean():+.2f}%")
+        for a_, b_ in ((0, 90), (90, 365), (365, 99999)):
+            q = W_[(W_.wiek_d >= a_) & (W_.wiek_d < b_)]
+            print(f"  wiek monety {a_}-{b_} d: {len(q)} tx, sr {q.r.mean():+.2f}%, WR {100*(q.r>0).mean():.0f}%")
+        print(f"  ruch indeksu altow w tym samym czasie: sr {W_.rynek.mean():+.2f}% | wynik ponad rynek: {(W_.r - W_.rynek).mean():+.2f}%")
+        print("  kwartaly (% startowego 1000):", {str(k): round(v * 2, 0) for k, v in W_.groupby(W_.czas.dt.to_period("Q")).r.sum().items()})
+        print("  najwiecej zysku z monet:", W_.groupby("sym").r.sum().nlargest(8).round(0).to_dict())
+        print("  najwiecej straty z monet:", W_.groupby("sym").r.sum().nsmallest(8).round(0).to_dict())
+    sys.exit(0)
+
 wiersze = []
 for wej in ("odb1", "odb2", "wybicie7d"):
     for Hh_ in (24, 72, 168):
