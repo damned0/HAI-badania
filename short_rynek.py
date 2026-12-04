@@ -128,12 +128,12 @@ if WYBOR:      # 04.12 sprawdzenie wybranych wariantow: "wej:H:cel:bramka:moneta
         P["wiek_d"] = wiek_d[P.t.to_numpy(), P.j.to_numpy()]
         # indeks altow w tym samym oknie (short: zysk gdy indeks spada)
         P["rynek"] = (1 - ind[P.ex.to_numpy()] / ind[P.f.to_numpy()]) * 100
-        P.to_csv(f"spr_{w.replace(':', '_').replace('%', '')}.csv", index=False)
+        P.to_csv("spr_" + "".join(ch_ if ch_.isalnum() else "_" for ch_ in w) + ".csv", index=False)
         W_ = P[P.wziete]; r = W_.r.to_numpy()
         # saldo krok po kroku (stala stawka 200) i spadek % od szczytu
         ev = sorted([(e, 200 * x / 100) for e, x in zip(W_.ex, W_.r)]); eq = 1000 + np.cumsum([x for _, x in ev])
         szc = np.maximum.accumulate(np.concatenate([[1000], eq])); dd = ((np.concatenate([[1000], eq]) / szc) - 1).min() * 100
-        mies = W_.groupby(W_.czas.dt.to_period("M")).r.sum() * 2      # % startowego 1000 w miesiacu
+        mies = W_.groupby(W_.czas.dt.to_period("M")).r.sum() * 0.2      # % startowego 1000 w miesiacu (stawka 200)
         so = np.sort(r)[::-1]; k1 = max(1, len(r) // 100)
         print(f"\n######## {w}: wziete {len(W_)} (z {len(P)}), WR {100*(r>0).mean():.1f}%, sr {r.mean():+.2f}%, PF {r[r>0].sum()/-r[r<0].sum():.2f}")
         print(f"  spadek salda od szczytu {dd:.1f}% | miesiecy na plusie {100*(mies>0).mean():.0f}% z {len(mies)} | najgorszy miesiac {mies.min():+.1f}% | najlepszy {mies.max():+.1f}%")
@@ -143,7 +143,16 @@ if WYBOR:      # 04.12 sprawdzenie wybranych wariantow: "wej:H:cel:bramka:moneta
             q = W_[(W_.wiek_d >= a_) & (W_.wiek_d < b_)]
             print(f"  wiek monety {a_}-{b_} d: {len(q)} tx, sr {q.r.mean():+.2f}%, WR {100*(q.r>0).mean():.0f}%")
         print(f"  ruch indeksu altow w tym samym czasie: sr {W_.rynek.mean():+.2f}% | wynik ponad rynek: {(W_.r - W_.rynek).mean():+.2f}%")
-        print("  kwartaly (% startowego 1000):", {str(k): round(v * 2, 0) for k, v in W_.groupby(W_.czas.dt.to_period("Q")).r.sum().items()})
+        print("  kwartaly (% startowego 1000):", {str(k): round(v * 0.2, 0) for k, v in W_.groupby(W_.czas.dt.to_period("Q")).r.sum().items()})
+        # odpornosc: 100 razy losowo pomin 30% sygnalow (np. nie zdazysz / brak monety na gieldzie) i dolicz +0,2% kosztu
+        rng = np.random.default_rng(7); wyn = []
+        for _ in range(100):
+            Q = P[rng.random(len(P)) > 0.30].reset_index(drop=True).copy(); Q["r"] = Q.r - 0.2
+            s2, _m, _w, l2 = portfel(Q); wyn.append([l2.get(y, 0) / 10 for y in (2023, 2024, 2025, 2026)] + [(s2 / 1000 - 1) * 100 / lat])
+        wyn = np.array(wyn)
+        print("  ODPORNOSC (100x bez 30% sygnalow, koszt +0,2%): rocznie mediana %+.0f%%, najgorsze 5%% %+.0f%% | lata (mediana): %s | najgorszy rok w najgorszym losowaniu %+.0f%% | losowan z rokiem na minusie %d%%" % (
+            np.median(wyn[:, 4]), np.quantile(wyn[:, 4], .05), dict(zip((2023, 2024, 2025, 2026), np.median(wyn[:, :4], axis=0).round(0))),
+            wyn[:, :4].min(), 100 * (wyn[:, :4].min(axis=1) < 0).mean()))
         print("  najwiecej zysku z monet:", W_.groupby("sym").r.sum().nlargest(8).round(0).to_dict())
         print("  najwiecej straty z monet:", W_.groupby("sym").r.sum().nsmallest(8).round(0).to_dict())
     sys.exit(0)
