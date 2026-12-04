@@ -5,6 +5,9 @@ jobs:
   s:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix: { pen: ["0.5", "1.0", "2.0"] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -13,11 +16,11 @@ jobs:
       - run: |
           mkdir -p pelne && cd pelne && gh release download pelne-1h-20261130 --pattern pelne_1h.tar --pattern pelne_dod.tar --clobber
           tar -xf pelne_1h.tar && tar -xf pelne_dod.tar && rm *.tar && ls 1h | wc -l && ls funding | wc -l
-      - run: set -o pipefail; PELNE=pelne python -W ignore short_pelne.py | tee wynik_short_pelne.txt
+      - run: set -o pipefail; PEN=${{ matrix.pen }} PELNE=pelne python -W ignore short_pelne.py | tee wynik_short_pelne_${{ matrix.pen }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: short-pelne
+          name: short-pelne-${{ matrix.pen }}
           path: |
             wynik_*.txt
             short_pelne*.csv

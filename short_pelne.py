@@ -17,6 +17,7 @@ import numpy as np, pandas as pd
 
 D = os.environ.get("PELNE", "pelne")
 KOSZT, POSL, GLEB, WAZ, H = 0.2, 0.3, 2.0, 24, 24
+PEN = float(os.environ.get("PEN", "1.0"))   # 04.12: cena musi przebic limit o PEN% (samo dotkniecie szczytem = falszywe wypelnienia)
 sy = json.load(open(f"{D}/symbole.json")); MARTWE = set(sy["martwe"])
 pliki = sorted(glob.glob(f"{D}/1h/*.parquet"))
 idx = pd.date_range("2022-11-01", "2026-11-01", freq="h"); n = len(idx); t0 = idx[0].value // 10 ** 6
@@ -109,7 +110,7 @@ def sygnaly(kier):
             lim = c[t, j] + GLEB * roz[t, j] if kier < 0 else c[t, j] - GLEB * roz[t, j]
             if not lim > 0: t += 1; continue
             okno = h[t + 1:t + WAZ + 1, j] if kier < 0 else l[t + 1:t + WAZ + 1, j]
-            traf = (okno >= lim) if kier < 0 else (okno <= lim)
+            traf = (okno >= lim * (1 + PEN / 100)) if kier < 0 else (okno <= lim * (1 - PEN / 100))
             if not traf.any(): t += WAZ; continue
             f = t + 1 + int(np.argmax(traf))
             w = wyjdz(lim, f, j, kier)
@@ -140,6 +141,7 @@ def portfel(P, r, stawka=0.20, maks=5):
     return sal, mdd, wz, lata
 
 lat = (idx[-1] - idx[start]).days / 365.25
+print(f"przebicie limitu {PEN}%", flush=True)
 pd.set_option("display.width", 260); pd.set_option("display.max_rows", 600)
 
 L_ = sygnaly(+1)
@@ -167,8 +169,8 @@ for fn, msk in FIL.items():
                             **{f"WR{y}": round(100 * (r[rk == y] > 0).mean(), 0) for y in (2023, 2024, 2025, 2026)},
                             wziete=wz, rocznie=round(((sal / 1000) ** (1 / lat) - 1) * 100, 1) if sal > 0 else -100,
                             spadek=round(mdd, 1), **{f"p{y}": round(lata.get(y, np.nan), 0) for y in (2023, 2024, 2025, 2026)}))
-R = pd.DataFrame(wiersze); R.to_csv("short_pelne.csv", index=False)
-S_.drop(columns=["R", "T"]).assign(r_brak=RM[:, 0]).to_csv("short_pelne_tx.csv", index=False)
+R = pd.DataFrame(wiersze); R.to_csv(f"short_pelne_pen{PEN}.csv", index=False)
+S_.drop(columns=["R", "T"]).assign(r_brak=RM[:, 0]).to_csv(f"short_pelne_tx_pen{PEN}.csv", index=False)
 print("\n=== SHORT: wszystkie warianty ===\n" + R.to_string(index=False))
 print("\n=== najlepsze 25 wg zysku rocznie (portfel 20%/max 5) ===\n" + R.nlargest(25, "rocznie").to_string(index=False))
 print("\n=== najlepsze 25 wg PF (>= 1 tx/tydz) ===\n" + R[R.tyg >= 1].nlargest(25, "PF").to_string(index=False))
