@@ -20,4 +20,4 @@ jobs:
           name: pompy
           path: |
             wynik_*.txt
-            pompy.csv
+            pompy*.csv

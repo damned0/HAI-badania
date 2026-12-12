@@ -100,26 +100,58 @@ def opis(D, nm):
     w["short5%_trafia"] = round(100 * (D.max_w_dol <= -5).mean())
     return w
 pd.set_option("display.width", 320); pd.set_option("display.max_columns", 40); pd.set_option("display.max_rows", 500)
-WYN = []
-for uni_nm, U in (("wszystkie monety", WSZ), ("top 200 obrotu", UNI)):
-    for prog in (0.30, 0.50, 1.00):
-        D = zdarzenia(prog, U)
-        if not len(D): continue
-        mw = D.wah.median()
-        print(f"\n##### {uni_nm} | pompa >= +{prog:.0%} w 7 dni: {len(D)} zdarzen, mediana wahan {mw:.1f}% #####", flush=True)
-        grupy = [("WSZYSTKIE", D), (f"MALE wahania (< mediana {mw:.1f}%)", D[D.wah < mw]), (f"DUZE wahania (>= mediana {mw:.1f}%)", D[D.wah >= mw]),
-                 ("wahania < 5%", D[D.wah < 5]), ("wahania 5-10%", D[(D.wah >= 5) & (D.wah < 10)]), ("wahania >= 10%", D[D.wah >= 10]),
-                 ("jak PIEVERSE: wah>=10% i 3-12% pod szczytem", D[(D.wah >= 10) & D.pod_szczytem.between(3, 12)]),
-                 ("wah<10% i 3-12% pod szczytem", D[(D.wah < 10) & D.pod_szczytem.between(3, 12)])]
-        for y in (2023, 2024, 2025, 2026): grupy.append((f"rok {y}", D[D.rok == y]))
-        R = [x for x in (opis(g, nm) for nm, g in grupy) if x]
-        T = pd.DataFrame(R); print(T.to_string(index=False), flush=True)
-        for x in R: WYN.append(dict(uni=uni_nm, prog=prog, **x))
-pd.DataFrame(WYN).to_csv("pompy.csv", index=False)
-# monety zdjete z gieldy w ciagu 7 dni po pompie (te wypadly z tabel wyzej)
-ile = 0
-for j in range(m):
-    if kol[j] not in MARTWE: continue
-    kand = np.flatnonzero((r7[:, j] >= 0.5) & WSZ[:, j]); kand = kand[(kand >= start) & (kand < n - 170)]
-    ile += sum(1 for t in kand if not np.isfinite(c[t + 1:t + 169, j]).all())
-print(f"\ngodzin-zdarzen (pompa>=50%) na monetach zdjetych z gieldy w ciagu 7 dni: {ile}")
+# ======== 12.12 v2: SHORT PO POMPIE ========
+# Wejscie: otwarcie nastepnej godziny po zdarzeniu (-0,1% poslizgu), cel -X%, max 7 dni, BEZ stopu, koszt 0,2%, funding wliczony (short dostaje dodatni).
+# "pod kreska" = najwyzsza cena (przeciw shortowi) zanim cel zostal trafiony / do wyjscia.
+pod_sz = (1 - c / hi7) * 100
+def short_po(prog, maska, tp):
+    out = []
+    for j in range(m):
+        if j == jb: continue
+        kand = np.flatnonzero((r7[:, j] >= prog) & maska[:, j]); kand = kand[(kand >= start) & (kand < n - 170)]
+        last = -10**9
+        for t in kand:
+            if t - last < 168: continue
+            if not np.isfinite(o[t + 1, j]): continue
+            last = t; e = o[t + 1, j] * 0.999; f = t + 1
+            hh_, ll, cc = h[f:f + 168, j], l[f:f + 168, j], c[f:f + 168, j]; ok_ = np.isfinite(cc)
+            zdj = not ok_.all()
+            if zdj:
+                q = int(np.argmin(ok_)); hh_, ll, cc = hh_[:q], ll[:q], cc[:q]
+            if len(cc) == 0: continue
+            hit = ll <= e * (1 - tp / 100)
+            if hit.any():
+                q = int(np.argmax(hit)); r = tp - KOSZT; ex = f + q; adv = (hh_[:q + 1].max() / e - 1) * 100; godz = q + 1
+            else:
+                ex = f + len(cc) - 1; r = (e / cc[-1] - 1) * 100 - KOSZT; adv = (hh_.max() / e - 1) * 100; godz = np.nan
+                if zdj: r = (e / cc[-1] - 1) * 100 - KOSZT          # zdjeta z gieldy: rozliczenie po ostatniej cenie
+            r += float(FRc[ex + 1, j] - FRc[f, j]) * 100
+            out.append(dict(j=j, t=t, rok=idx[t].year, wah=rp[t, j] * 100, r=r, traf=hit.any(), adv=adv, godz=godz))
+    return pd.DataFrame(out)
+def opis_s(D, nm, tp):
+    if len(D) < 15: return None
+    r = D.r.to_numpy()
+    return dict(grupa=nm, cel=f"-{tp}%", zdarzen=len(D), do_celu=round(100 * D.traf.mean()), na_plus=round(100 * (r > 0).mean()),
+                sr=round(r.mean(), 2), med=round(np.median(r), 2), najg=round(r.min(), 1), gorsze_10proc=round(np.percentile(r, 10), 1),
+                strata_gt20=round(100 * (r < -20).mean(), 1), strata_gt50=round(100 * (r < -50).mean(), 1),
+                pod_kreska_med=round(D.adv.median(), 1), pod_kreska_9na10=round(D.adv.quantile(0.9), 1),
+                godz_do_celu_med=round(D.godz.median(), 0), PF=round(r[r > 0].sum() / max(-r[r < 0].sum(), 1e-9), 2),
+                **{f"sr{y}": round(D[D.rok == y].r.mean(), 1) if (D.rok == y).any() else np.nan for y in (2023, 2024, 2025, 2026)})
+with np.errstate(invalid="ignore"):
+    JAK_PIE = WSZ & (rp >= 0.10) & (pod_sz >= 3) & (pod_sz <= 12)
+    JAK_PIE_MALE = WSZ & (rp < 0.10) & (pod_sz >= 3) & (pod_sz <= 12)
+WS = []
+for prog in (0.30, 0.50, 1.00):
+    for tp in (5, 10, 20):
+        Dw = short_po(prog, WSZ, tp)
+        if len(Dw) < 15: continue
+        mw = Dw.wah.median()
+        Dp = short_po(prog, JAK_PIE, tp); Dm = short_po(prog, JAK_PIE_MALE, tp)
+        for nm, D in (("WSZYSTKIE", Dw), (f"MALE wahania (<{mw:.0f}%)", Dw[Dw.wah < mw]), (f"DUZE wahania (>={mw:.0f}%)", Dw[Dw.wah >= mw]),
+                      ("jak PIEVERSE (wah>=10%, 3-12% pod szczytem)", Dp), ("wah<10%, 3-12% pod szczytem", Dm)):
+            x = opis_s(D, nm, tp) if len(D) else None
+            if x: WS.append(dict(pompa=f"+{prog:.0%}", **x))
+        print(f"pompa {prog:.0%} cel {tp} gotowe", flush=True)
+S = pd.DataFrame(WS); S.to_csv("pompy_short.csv", index=False)
+for p_ in S.pompa.unique():
+    print(f"\n===== SHORT po pompie {p_} w 7 dni (wejscie od razu, max 7 dni, bez stopu) =====\n" + S[S.pompa == p_].drop(columns="pompa").to_string(index=False))
