@@ -98,7 +98,26 @@ NAZ = {1: "1h", 4: "4h", 24: "1d"}
 # --- rezim rynku ---
 cb = pd.Series(c[:, jb]); hb = pd.Series(h[:, jb]); lb = pd.Series(l[:, jb])
 b7 = (cb / cb.shift(168) - 1).to_numpy(); br7 = ((hb.rolling(168).max() - lb.rolling(168).min()) / cb).to_numpy()
-dom = cb.to_numpy() / ind; Dm = pd.Series(dom)
+# 12.12 v2: dominacja z prawdziwych kapitalizacji: BTC (podaz z harmonogramu), ETH (~120,5 mln), stablecoiny i USDT (DefiLlama, dziennie,
+# brane z POPRZEDNIEGO dnia = bez zagladania w przyszlosc). Mianownik = BTC + ETH + stablecoiny (~80-85% rynku; brak drobnych altow).
+DOM_ZR = os.environ.get("DOM", "prawdziwa")
+if DOM_ZR == "prawdziwa":
+    S_ = pd.read_csv("dominacja_stable.csv", parse_dates=["dzien"]).set_index("dzien")
+    S_.index = S_.index + pd.Timedelta(days=1)                       # wartosc z dnia D dostepna od D+1 00:00
+    S_ = S_.reindex(idx, method="ffill")
+    dni_ = ((idx - pd.Timestamp("2023-01-01")) / pd.Timedelta(days=1)).to_numpy()
+    pol = pd.Timestamp("2024-04-20"); dpol = (pol - pd.Timestamp("2023-01-01")).days
+    btc_pod = 19_247_000 + np.where(dni_ < dpol, 900 * dni_, 900 * dpol + 450 * (dni_ - dpol))
+    je = kol.index("ETHUSDT")
+    capB = c[:, jb] * btc_pod; capE = c[:, je] * 120.5e6; stb = S_.stable_usd.to_numpy(); usd_t = S_.usdt_usd.to_numpy()
+    mian = capB + capE + stb
+    dom = capB / mian; usdtD = usd_t / mian
+    for y in (2023, 2024, 2025, 2026):
+        mm = idx.year == y
+        print(f"  {y}: dominacja BTC* {100*np.nanmean(dom[mm]):.1f}%, USDT* {100*np.nanmean(usdtD[mm]):.1f}%", flush=True)
+else:
+    dom = cb.to_numpy() / ind; usdtD = None
+Dm = pd.Series(dom)
 d_sma = Dm.rolling(168).mean().to_numpy(); d7 = (Dm / Dm.shift(168) - 1).to_numpy()
 with np.errstate(invalid="ignore"):
     BTC_STOI = (np.abs(b7) < 0.03) & (br7 < 0.10)
@@ -106,6 +125,11 @@ with np.errstate(invalid="ignore"):
            "dom_spada(<sr7d)": dom < d_sma, "dom_spada7d<=-2%": d7 <= -0.02,
            "ALT_A: BTC_stoi+dom<sr7d": BTC_STOI & (dom < d_sma), "ALT_B: BTC_stoi+dom7d<=-2%": BTC_STOI & (d7 <= -0.02),
            "dom_rosnie7d>=+2%": d7 >= 0.02}
+    if usdtD is not None:
+        Ut = pd.Series(usdtD); u_sma = Ut.rolling(168).mean().to_numpy(); u7 = (Ut / Ut.shift(168) - 1).to_numpy()
+        REZ.update({"USDT.D_spada(<sr7d)": usdtD < u_sma, "USDT.D_spada7d<=-3%": u7 <= -0.03,
+                    "USDT.D_rosnie7d>=+3%": u7 >= 0.03,
+                    "ALT_C: BTC_stoi+dom<sr7d+USDT.D<sr7d": BTC_STOI & (dom < d_sma) & (usdtD < u_sma)})
 # sprawdzenie tezy: co robia alty w nastepnych 7 dniach w kazdym stanie (przyszlosc TYLKO do raportu)
 iF = pd.Series(ind).shift(-168).to_numpy() / ind - 1
 cF = np.vstack([c[168:] / c[:-168] - 1, np.full((168, m), np.nan, np.float32)])
@@ -269,6 +293,7 @@ print("\n=== 3) NOWY LONG na altach (stawka 100 $, max 10) ===", flush=True)
 WYJ = [("cel +5% / max 72 h", 5, 72), ("cel +10% / max 72 h", 10, 72), ("cel +10% / max 168 h", 10, 168),
        ("trzymaj 48 h", None, 48), ("trzymaj 168 h", None, 168)]
 BRAMKI = {"bez bramki": np.ones(n, bool), "ALT_A": REZ["ALT_A: BTC_stoi+dom<sr7d"], "ALT_B": REZ["ALT_B: BTC_stoi+dom7d<=-2%"]}
+if "ALT_C: BTC_stoi+dom<sr7d+USDT.D<sr7d" in REZ: BRAMKI["ALT_C"] = REZ["ALT_C: BTC_stoi+dom<sr7d+USDT.D<sr7d"]
 for s in (1, 4, 24):
     # sygnal = PIERWSZA godzina, w ktorej pojawia sie dyw.+MACD w gore (nie kazda godzina trwania)
     pw = DYW[s]["potw"]; nowy = pw & ~np.vstack([np.zeros((1, m), bool), pw[:-1]])
@@ -276,7 +301,7 @@ for s in (1, 4, 24):
         for wn, tp, HM in WYJ:
             ocen(f"NOWY dyw.{NAZ[s]}", f"{bn} | {wn}", long_sim(nowy & U2 & bm[:, None], tp, HM), 100.0, 10)
 # sama bramka bez dywergencji: kup 10 najsilniejszych altow z 7 d w chwili wejscia w stan (kontrola "czy rezim sam niesie")
-for bn in ("ALT_A", "ALT_B"):
+for bn in [b for b in BRAMKI if b != "bez bramki"]:
     bm = BRAMKI[bn]; wej = bm & ~np.concatenate([[False], bm[:-1]])
     with np.errstate(invalid="ignore"):
         r7c = np.vstack([np.full((168, m), np.nan, np.float32), c[168:] / c[:-168] - 1]); r7c[~U2] = np.nan
