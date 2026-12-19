@@ -1,231 +1,126 @@
 #!/usr/bin/env python3
-"""ZBR: MIEJSCA, WKLAD ZRODEL, ROZWADNIANIE ONE/FNL, PRIORYTET (2026-10-22, "Tak zaczynaj i leć całość według swojej kolejności").
-
-Swiat: swiat_u100.zbuduj() — wdrozony ZBR 21.10 na U100 "na tamten dzien" (odtworzenie: wfv_u100 "ZBR mapa 4%/40 + krach"
-Binance +59,0 / Gate +59,4 %/rok).
-KROK 1 — czy brakuje miejsca: kazda odrzucona noga z powodem (miejsca 40 / pulap = saldo / moneta zajeta / krach / pauza),
-  wartosc odrzuconych nog (ich wlasny wynik), kiedy (dni paniki, skupienie); portfel bez limitu miejsc / bez limitu pieniedzy.
-  Wklad zrodel: pelny zestaw vs bez DEV / SNP / FNL / ONE (2023-26) i bez HYB (okres sygnalow hybrydy 2025-02..2026-08),
-  kazde samo, korelacja dziennych wynikow, nakladanie wejsc.
-KROK 2 — ktore nogi ONE i FNL rozwadniaja portfel. Grupy USTALONE PRZED pomiarem, wszystkie z danych sprzed wejscia:
-  szerokosc: ile roznych monet wypelnilo sie (dowolne zrodlo ZBR) w ostatniej godzinie: samotny <= 2 / kilka 3-9 / masowy >= 10
-  rynek 12 h <= -4% (indeks rowna waga, zamkniete swiece) / moneta sama: zmiana 24 h monety - rynku < -10 pkt
-  dubel: ta sama moneta wypelnila sie w INNYM zrodle w ostatnich 24 h / tlok: w portfelu juz >= 20 albo >= 30 pozycji
-  Wariant = portfel bez nog grupy; KONTROLA = losowe wyrzucenie tego samego odsetka nog tego zrodla (5 losowan).
-KROK 3 — ZBR Priority. A: dzis. B: gdy wolnego (miejsca albo pieniedzy) < K jednostek, przyjmowane tylko rodzaje zlecen
-  (zrodlo; DEV siatka osobno) z wynikiem netto na pozycje >= mediana rodzajow, liczonym WYLACZNIE z nog zamknietych przed
-  poczatkiem biezacego okna 45 d (WFV kroczacy). C: rodzaj = zrodlo x szerokosc (samotny / kilka / masowy).
-  K = 4 i 8. KONTROLA: losowa polowa rodzajow "lepsza" w kazdym oknie (5 losowan). Rozklad: sr. USDT/tx vs TxPD.
-"""
-import os, sys, time
-import numpy as np, pandas as pd
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import swiat_u100 as U
-SYS4 = U.SYS4
-rng0 = 22
+"""ZBR — ALOKACJA 30% SHORTA i POPRAWIONE SHORTY (2026-12-19, "Testuj"). Ciag dalszy zbr_calosc.py (te same dane,
+generatory DEV/SNP/TREND i portfel jednego salda). PnL shorta DOKLADNY (1 - wyjscie/wejscie).
+1) Siatka shortow: stop na monecie (brak/15/25%), cel (5/10%), czas (72/168 h), bramka (obecna / +indeks 30 d <= -10% /
+   +moneta w 30% najslabszych z 30 d), zawsze z wyjsciem na odbiciu altow +12%. Kazdy wariant: same transakcje + sam short
+   na saldzie 1000 (30%) + caly ZBR z tym shortem.
+2) Przesuniecie 30% shorta: do longow / do trendu / pol na pol / gotowka / najlepszy short. Odpornosc 100 losowan dla czolowki."""
+import os, time
+src = open("zbr_calosc.py").read()
+exec(src.split("\npd.set_option(")[0])
+T1 = time.time()
 
 
-def krok1(Wd):
-    P, S, idx, n, od = Wd["P"], Wd["S"], Wd["idx"], Wd["n"], Wd["od"]
-    print(f"\n################ KROK 1: CZY BRAKUJE MIEJSCA (2023-26, DEV+SNP+FNL+ONE, 40 x 4%, pulap = saldo, krach)")
-    print("wariant | " + U.NAGL)
-    odrz = []
-    w0 = U.graj(Wd, P, SYS4, odrz=odrz)
-    print(f"  {'ZBR dzis (odtworzenie wfv_u100: B +59,0 / G +59,4)':<52} | {U.linia(w0)}", flush=True)
-    for nz, kw in [("bez limitu miejsc (pieniadz zostaje)", dict(max_poz=None)),
-                   ("bez limitu pieniedzy (40 miejsc zostaje)", dict(pulap_mn=100.0)),
-                   ("bez obu limitow (gorna granica)", dict(max_poz=None, pulap_mn=100.0))]:
-        w = U.graj(Wd, P, SYS4, **kw)
-        print(f"  {nz:<52} | {U.linia(w)} | zaang. wiecej ryzyka", flush=True)
-    # odrzucenia nogi 1
-    wsz = [e for e in P if e["sys"] in SYS4]
-    o1 = pd.DataFrame([(c_, i, pw) for c_, i, ng, pw, _ in odrz if ng == 0], columns=["czas", "i", "powod"])
-    o1["sys"] = [P[i]["sys"] for i in o1.i]; o1["r1"] = [P[i]["r1"] for i in o1.i]
-    odrz_i = set(o1.i)
-    print("--- odrzucone pierwsze nogi wg powodu (r1 = wlasny wynik odrzuconej nogi po kosztach i fundingu)")
-    print("  zrodlo | nog | przyjete (sr. r1, WR) | " + " | ".join(["moneta zajeta", "miejsca 40", "pulap=saldo", "krach", "pauza"]))
-    for s in SYS4:
-        nogi = [e for e in wsz if e["sys"] == s]; prz = [e["r1"] for e in nogi if e["i"] not in odrz_i]
-        kom = []
-        for pw in ("moneta", "miejsca", "pulap", "mnoz0", "bezp"):
-            x = o1[(o1.sys == s) & (o1.powod == pw)].r1
-            kom.append(f"{len(x):5d} ({x.mean():+5.2f}%, {(x > 0).mean():4.0%})" if len(x) else f"{0:5d}")
-        print(f"  {s:<4} | {len(nogi):5d} | {len(prz):5d} ({np.mean(prz):+5.2f}%, {np.mean(np.array(prz) > 0):4.0%}) | " + " | ".join(kom), flush=True)
-    o2 = [(c_, i) for c_, i, ng, pw, _ in odrz if ng == 1 and pw == "pulap"]
-    print(f"  dokladki (noga 2) odrzucone przez pulap: {len(o2)}")
-    lim = o1[o1.powod.isin(["miejsca", "pulap"])]
-    if len(lim):
-        godz = np.unique(lim.czas.astype(int)); dni = idx[np.minimum(godz, n - 1)].normalize().unique()
-        pan = np.mean([Wd["S"]["sp24"][min(int(c_), n - 1)] <= -0.04 for c_ in lim.czas])
-        dz = lim.groupby(idx[np.minimum(lim.czas.astype(int), n - 1)].normalize()).size().sort_values(ascending=False)
-        print(f"  ograniczenie miejsc/pieniedzy: {len(lim)} nog w {len(godz)} godzinach ({len(godz) / (n - od):.2%} godzin), {len(dni)} dniach; "
-              f"w panice (rynek 24 h <= -4%): {pan:.0%}; 10 dni z najwieksza liczba odrzucen = {dz.iloc[:10].sum() / len(lim):.0%} odrzucen: "
-              + ", ".join(f"{d:%Y-%m-%d} {k}" for d, k in dz.iloc[:6].items()), flush=True)
-    else:
-        print("  ograniczenie miejsc/pieniedzy: ZERO odrzucen")
-    # wklad zrodel
-    print("--- WKLAD ZRODEL 2023-26 (te same: saldo 1000, 4%, 40, pulap = saldo, krach, koszty, funding)")
-    print("wariant | " + U.NAGL + " | udzial zrodel USDT")
-    sam = {}
-    ud = lambda w: ", ".join(f"{k} {v:+.0f}" for k, v in w["udz"].items())
-    print(f"  {'pelny DEV+SNP+FNL+ONE':<30} | {U.linia(w0)} | {ud(w0)}")
-    for s in SYS4:
-        w = U.graj(Wd, P, [x for x in SYS4 if x != s])
-        print(f"  {'bez ' + s:<30} | {U.linia(w)} | {ud(w)} | WKLAD {s}: {w0['cagr'] - w['cagr']:+.1f} pkt/rok, "
-              f"WR {(w0['tr'] - w['tr']) * 100:+.1f} pkt, TxPD {w0['txpd'] - w['txpd']:+.2f}, spadek {w0['dd_ch'] - w['dd_ch']:+.1f}", flush=True)
-    for s in SYS4:
-        sam[s] = U.graj(Wd, P, [s])
-        print(f"  {s + ' sam (ta sama rama)':<30} | {U.linia(sam[s])}", flush=True)
-    print(f"  suma 'samych' {sum(sam[s]['cagr'] for s in SYS4):+.1f} %/rok wobec razem {w0['cagr']:+.1f} "
-          f"(razem < suma = zrodla dziela kapital; razem/suma = {w0['cagr'] / max(1e-9, sum(sam[s]['cagr'] for s in SYS4)):.2f})")
-    # korelacja dziennych wynikow (systemy same) i nakladanie wejsc
-    dz = pd.DataFrame({s: sam[s]["txdf"].assign(d=idx[np.minimum(sam[s]["txdf"].pl.astype(int), n - 1)].normalize())
-                       .groupby("d").pnl.sum() for s in SYS4}).fillna(0)
-    print("  korelacja dziennych wynikow (dni z jakimkolwiek wynikiem): " +
-          ", ".join(f"{a}-{b} {dz[a].corr(dz[b]):+.2f}" for k, a in enumerate(SYS4) for b in SYS4[k + 1:]))
-    t_j = {s: {} for s in SYS4}
-    for e in wsz: t_j[e["sys"]].setdefault(e["j"], []).append(e["t1"])
-    for s in SYS4:
-        for j in t_j[s]: t_j[s][j] = np.sort(np.array(t_j[s][j]))
-    def blisko(e, s2, h):
-        a = t_j[s2].get(e["j"]);
-        if a is None: return False
-        k = np.searchsorted(a, e["t1"] - h); return k < len(a) and a[k] <= e["t1"] + h
-    print("  nakladanie: odsetek nog X, przy ktorych Y wypelnil TE SAMA monete +-24 h (X wiersz / Y kolumna):")
-    for s in SYS4:
-        nog = [e for e in wsz if e["sys"] == s]
-        print(f"    {s:<4} " + "  ".join(f"{s2} {np.mean([blisko(e, s2, 24) for e in nog]):4.0%}" for s2 in SYS4 if s2 != s), flush=True)
-    # realny WR zrodel w portfelu
-    tx = w0["txdf"]
-    print("  zrodla W PORTFELU (pozycje przyjete): " + " | ".join(
-        f"{s} {len(tx[tx.sys == s])} poz., WR {(tx[tx.sys == s].pnl > 0).mean():.0%}, sr. {tx[tx.sys == s].pnl.mean():+.2f} USDT" for s in SYS4))
-    # HYB
-    a, b = Wd["hyb_ok"]
-    S5 = SYS4 + ["HYB"]
-    print(f"--- WKLAD ZRODEL z HYBRYDA, okres sygnalow {idx[a]:%Y-%m-%d}..{idx[min(b, n - 1)]:%Y-%m-%d}")
-    w5 = U.graj(Wd, P, S5, od=a, do_=b)
-    print(f"  {'pelny + HYB':<30} | {U.linia(w5)} | {ud(w5)}")
-    for s in S5:
-        w = U.graj(Wd, P, [x for x in S5 if x != s], od=a, do_=b)
-        print(f"  {'bez ' + s:<30} | {U.linia(w)} | WKLAD {s}: {w5['cagr'] - w['cagr']:+.1f} pkt/rok, WR {(w5['tr'] - w['tr']) * 100:+.1f} pkt, "
-              f"TxPD {w5['txpd'] - w['txpd']:+.2f}, spadek {w5['dd_ch'] - w['dd_ch']:+.1f}", flush=True)
-    return w0
-
-
-def cechy(Wd):
-    """cechy kazdej nogi z danych sprzed wejscia"""
-    P, S, n = Wd["P"], Wd["S"], Wd["n"]; c, sp12, sp24 = S["c"], S["sp12"], S["sp24"]
-    wsz = sorted([e for e in P if e["sys"] in SYS4], key=lambda e: e["t1"])
-    tt = np.array([e["t1"] for e in wsz]); jj = np.array([e["j"] for e in wsz])
-    ost = {}                                   # (j) -> lista (t1, sys)
-    for e in wsz: ost.setdefault(e["j"], []).append((e["t1"], e["sys"]))
-    for e in wsz:
-        k0 = np.searchsorted(tt, e["t1"] - 1.0, side="right"); k1 = np.searchsorted(tt, e["t1"], side="right")
-        e["szer"] = len(set(jj[k0:k1].tolist()))
-        h = min(int(e["t1"]), n - 1)
-        e["ryn12"] = sp12[h]
-        mon = c[h - 1, e["j"]] / c[h - 25, e["j"]] - 1 if h >= 25 else np.nan
-        e["mon_rel"] = mon - sp24[h] if np.isfinite(mon) else np.nan
-        e["dubel"] = any(e["t1"] - 24 <= t < e["t1"] and s != e["sys"] for t, s in ost[e["j"]])
-    for e in P:
-        if e["sys"] == "HYB": e.update(szer=0, ryn12=0.0, mon_rel=np.nan, dubel=False)
-    gr = lambda e: "samotny" if e["szer"] <= 2 else ("kilka" if e["szer"] <= 9 else "masowy")
-    for e in P: e["gsz"] = gr(e)
-
-
-def krok2(Wd, w0):
-    P = Wd["P"]
-    print(f"\n################ KROK 2: KTORE NOGI ONE I FNL ROZWADNIAJA PORTFEL (2023-26, rama jak krok 1)")
-    print("zrodlo | grupa wyrzucona | nog w grupie (WR, sr. r1) vs reszta | " + U.NAGL + " | vs dzis: rok / WR / TxPD / spadek | LOSOWO rok (bramka lepsza x/5)")
-    G = [("szerokosc: samotny (<= 2 monety / h)", lambda e, no: e["gsz"] == "samotny"),
-         ("szerokosc: kilka (3-9)", lambda e, no: e["gsz"] == "kilka"),
-         ("szerokosc: masowy (>= 10)", lambda e, no: e["gsz"] == "masowy"),
-         ("rynek 12 h <= -4%", lambda e, no: e["ryn12"] <= -0.04),
-         ("rynek 12 h > -4%", lambda e, no: not e["ryn12"] <= -0.04),
-         ("moneta sama (< -10 pkt wobec rynku)", lambda e, no: e["mon_rel"] < -0.10),
-         ("dubel (inne zrodlo, ta moneta, 24 h)", lambda e, no: e["dubel"]),
-         ("tlok: >= 20 pozycji w portfelu", lambda e, no: no >= 20),
-         ("tlok: >= 30 pozycji w portfelu", lambda e, no: no >= 30)]
-    for X in ("ONE", "FNL"):
-        nogi = [e for e in P if e["sys"] == X]
-        print(f"  --- {X}: {len(nogi)} nog, w portfelu dzis {(w0['txdf'].sys == X).sum()} pozycji", flush=True)
-        for nz, f in G:
-            licz = [0, 0]
-            def dz(e, czas, no, f=f, licz=licz):
-                if e["sys"] != X: return True
-                licz[0] += 1; t = bool(f(e, no)); licz[1] += t
-                return not t
-            w = U.graj(Wd, P, SYS4, dozwol=dz)
-            frac = licz[1] / max(licz[0], 1)
-            if "tlok" in nz:
-                gw = "(zalezy od portfela)"
+def shorty2(odb=0.12, tp=5.0, HMAX=168, sl=None, bram="obecna"):
+    G = BR["ind<sr168&720"].copy()
+    if bram == "+ind30": G &= BR["ind30d<=-10%"]
+    S = (c < lo7) & U2 & G[:, None]
+    if bram == "+slaba": S &= SLABA
+    out = []
+    for j in range(m):
+        if j == jb: continue
+        last = -1
+        for t in np.flatnonzero(S[:, j]):
+            if t <= last or t < start or t >= n - 30 or not np.isfinite(o[t + 1, j]): continue
+            e, f = o[t + 1, j] * 0.999, t + 1
+            ex = min(f + HMAX - 1, n - 1); ll, hh, cc = l[f:ex + 1, j], h[f:ex + 1, j], c[f:ex + 1, j]; ok = np.isfinite(cc)
+            if not ok.all():
+                q = int(np.argmin(ok)); ll, hh, cc = ll[:q], hh[:q], cc[:q]
+            if len(cc) == 0: continue
+            BIG = 10 ** 9
+            hit = np.flatnonzero(ll <= e * (1 - tp / 100)); k_tp = int(hit[0]) if len(hit) else BIG
+            k_sl = BIG
+            if sl:
+                hs = np.flatnonzero(hh >= e * (1 + sl / 100)); k_sl = int(hs[0]) if len(hs) else BIG
+            k_od = BIG
+            if odb:
+                seg = ind[f:f + len(cc)]; lo_ = np.minimum.accumulate(np.concatenate([[ind[t]], seg]))[1:]
+                s_ = np.flatnonzero(seg >= lo_ * (1 + odb))
+                if len(s_) and f + int(s_[0]) + 1 < n and np.isfinite(o[f + int(s_[0]) + 1, j]): k_od = int(s_[0]) + 1
+            k = min(k_tp, k_sl, k_od)
+            if k_sl < BIG and k_sl <= k_tp and k_sl <= k_od - 1:       # stop (w tej samej godzinie co cel = zakladamy gorzej)
+                exx = f + k_sl; st = e * (1 + sl / 100)
+                wyj = max(st, o[exx, j]) * 1.001 if k_sl > 0 and np.isfinite(o[exx, j]) else st * 1.001; pow_ = "stop"
+            elif k_tp < BIG and k_tp < k_od:
+                exx = f + k_tp; wyj = e * (1 - tp / 100); pow_ = "cel"
+            elif k_od < len(cc):
+                exx = f + k_od; wyj = o[exx, j]; pow_ = "odbicie"
             else:
-                r_g = np.array([e["r1"] for e in nogi if f(e, 0)]); r_r = np.array([e["r1"] for e in nogi if not f(e, 0)])
-                gw = (f"{len(r_g):5d} ({(r_g > 0).mean():4.0%}, {r_g.mean():+5.2f}%) vs {len(r_r):5d} ({(r_r > 0).mean():4.0%}, {r_r.mean():+5.2f}%)"
-                      if len(r_g) and len(r_r) else f"{len(r_g)}")
-            wl = []
-            for k in range(5):
-                rr = np.random.default_rng(rng0 + k); los = {e["i"]: rr.random() < frac for e in nogi}
-                wl.append(U.graj(Wd, P, SYS4, dozwol=lambda e, czas, no, los=los: not (e["sys"] == X and los[e["i"]]))["cagr"])
-            print(f"  {X} | {nz:<38} | {gw} | {U.linia(w)} | {w['cagr'] - w0['cagr']:+5.1f} / {(w['tr'] - w0['tr']) * 100:+4.1f} / "
-                  f"{w['txpd'] - w0['txpd']:+5.2f} / {w['dd_ch'] - w0['dd_ch']:+4.1f} | {np.mean(wl):+6.1f} ({sum(w['cagr'] > x for x in wl)}/5), "
-                  f"wyrzucono {frac:.0%} prob", flush=True)
+                exx = f + len(cc) - 1; wyj = cc[-1]; pow_ = "czas"
+            r = (1 - wyj / e) * 100 - KOSZT + float(FRc[exx + 1, j] - FRc[f, j]) * 100
+            out.append(("SHR", j, f, -1, exx, e, np.nan, 0.0, wyj, r, np.nan, pow_)); last = exx
+    return pd.DataFrame(out, columns=["zr", "j", "f", "f2", "ex", "e1", "e2", "w2", "wyj", "r1", "r2", "powod"])
 
 
-def krok3(Wd, w0):
-    P, okna, n = Wd["P"], Wd["okna"], Wd["n"]
-    print(f"\n################ KROK 3: ZBR PRIORITY (WFV kroczacy, ranking tylko z nog zamknietych przed oknem)")
-    rpoz = lambda e: (e["w1"] * e["r1"] + e["w2"] * e["r2"]) / (e["w1"] + e["w2"]) if e.get("t2") is not None else e["r1"]
-    rodzB = lambda e: e["sys"] + ("_siatka" if e["sys"] == "DEV" and e["w1"] == 25 else "")
-    rodzC = lambda e: rodzB(e) + "_" + e["gsz"]
-    wsz = [e for e in P if e["sys"] in SYS4]
-    st = [o[0] for o in okna]
-    def ranking(rodz):
-        R = []
-        for a in st:
-            df = pd.DataFrame([(rodz(e), rpoz(e)) for e in wsz if e["wyj"] < a], columns=["r", "w"])
-            sc = df.groupby("r").w.agg(["mean", "size"]); sc = sc[sc["size"] >= 30]["mean"]
-            R.append(None if len(sc) < 3 else set(sc[sc >= sc.median()].index) | (set(map(rodz, wsz)) - set(sc.index)))
-        return R
-    def okno(czas): return max(0, min(len(st) - 1, int(np.searchsorted(st, czas, side="right")) - 1))
-    jedn = 40.0
-    print("wariant | " + U.NAGL + " | vs dzis: rok / WR / TxPD / spadek / sr. USDT na tx | odrzucone przez priorytet | LOSOWO rok (x/5)")
-    print(f"  {'A dzis':<34} | {U.linia(w0)}")
-    for nzr, rodz in (("B zrodlo", rodzB), ("C zrodlo x szerokosc", rodzC)):
-        R = ranking(rodz)
-        ost = next((r for r in reversed(R) if r is not None), None)
-        print(f"  {nzr}: rodzaje 'lepsze' w ostatnim oknie: {sorted(ost) if ost else '-'}", flush=True)
-        wsz_r = sorted(set(map(rodz, wsz)))
-        for K in (4, 8):
-            def wol(e, czas, no, wu, R=R, rodz=rodz, K=K):
-                if min(40 - no, wu / jedn) >= K: return True
-                r = R[okno(czas)]
-                return r is None or rodz(e) in r
-            odrz = []
-            w = U.graj(Wd, P, SYS4, wolne=wol, odrz=odrz)
-            nod = sum(1 for o in odrz if o[3] == "wolne")
-            wl = []
-            for k in range(5):
-                rr = np.random.default_rng(rng0 + 10 + k)
-                RL = [None if r is None else set(rr.choice(wsz_r, size=max(1, len(wsz_r) // 2), replace=False)) for r in R]
-                def wl_(e, czas, no, wu, RL=RL, rodz=rodz, K=K):
-                    if min(40 - no, wu / jedn) >= K: return True
-                    r = RL[okno(czas)]
-                    return r is None or rodz(e) in r
-                wl.append(U.graj(Wd, P, SYS4, wolne=wl_)["cagr"])
-            print(f"  {nzr + f', K = {K}':<34} | {U.linia(w)} | {w['cagr'] - w0['cagr']:+5.1f} / {(w['tr'] - w0['tr']) * 100:+4.1f} / "
-                  f"{w['txpd'] - w0['txpd']:+5.2f} / {w['dd_ch'] - w0['dd_ch']:+4.1f} / {w['sr_tx'] - w0['sr_tx']:+5.2f} | {nod} | "
-                  f"{np.mean(wl):+6.1f} ({sum(w['cagr'] > x for x in wl)}/5)", flush=True)
+UDZ0 = dict(UDZ)
+def uruchom(udz, zrodla, sk, maska=None, wycena=True, nazwa=""):
+    global UDZ
+    UDZ.clear(); UDZ.update(udz)
+    W, zamk, rowno = portfel(zrodla, sk, maska=maska, wycena=wycena)
+    mm, W = miary(W, zamk, rowno, nazwa)
+    UDZ.clear(); UDZ.update(UDZ0)
+    return mm, W
 
+pd.set_option("display.width", 260); pd.set_option("display.max_columns", 40)
+print("\n=== 1) SIATKA SHORTOW (PnL dokladny; zawsze z wyjsciem na odbiciu +12%) ===", flush=True)
+rows = []
+for bram in ("obecna", "+ind30", "+slaba"):
+    for sl in (None, 15, 25):
+        for tp in (5.0, 10.0):
+            for H in (72, 168):
+                k = f"S_{bram}_sl{sl or 0}_tp{tp:.0f}_h{H}"
+                TX[k] = P = shorty2(0.12, tp, H, sl, bram)
+                if len(P) < 30: continue
+                r = P.r1.to_numpy(); P["rok"] = idx[P.ex.to_numpy()].year
+                lata = P.groupby("rok").r1.mean().round(2).to_dict()
+                m1, _ = uruchom(UDZ0, {"SHR"}, k, wycena=False)
+                m2, _ = uruchom(UDZ0, {"DEV", "SNP", "SHR", "TRD"}, k, wycena=False)
+                rows.append(dict(wariant=k, tx=len(P), WR=round(100 * (r > 0).mean(), 1), sr_proc=round(r.mean(), 3),
+                                 p1=round(np.percentile(r, 1), 1), najg=round(r.min(), 1),
+                                 **{f"sr{y}": lata.get(y, np.nan) for y in (2023, 2024, 2025, 2026)},
+                                 sam_rocznie=m1["rocznie_proc"], sam_spadek=m1["spadek_zamk"],
+                                 ZBR_rocznie=m2["rocznie_proc"], ZBR_spadek=m2["spadek_zamk"], ZBR_r2025=m2["r2025"]))
+                print(f"  {k}: tx {len(P)} sr {r.mean():.3f}% | sam {m1['rocznie_proc']}% | ZBR {m2['rocznie_proc']}% "
+                      f"({time.time()-T1:.0f}s)", flush=True)
+S1 = pd.DataFrame(rows).sort_values("sam_rocznie", ascending=False)
+print(S1.to_string(index=False))
+print("\nwyniki poprzedniej wersji (obecny short, ta sama siatka bram=obecna sl0 tp5 h168) do kontroli zgodnosci z zbr_calosc:",
+      S1[S1.wariant == "S_obecna_sl0_tp5_h168"][["tx", "sr_proc", "sam_rocznie", "ZBR_rocznie"]].to_dict("records"))
+best = S1.iloc[0].wariant
+print("najlepszy short (sam na saldzie):", best, "| powody wyjscia:", TX[best].powod.value_counts().to_dict())
 
-def main():
-    Wd = U.zbuduj()
-    cechy(Wd)
-    w0 = krok1(Wd)
-    krok2(Wd, w0)
-    krok3(Wd, w0)
-    print(f"(czas {time.time() - Wd['t_']:.0f} s)")
+print("\n=== 2) PRZESUNIECIE 30% SHORTA (saldo 1000, x1, z wycena otwartych) ===", flush=True)
+AL = [("A) obecny 25/25/30S/20T", {"DEV": .25, "SNP": .25, "SHR": .30, "TRD": .20}, {"DEV", "SNP", "SHR", "TRD"}, "SHR12"),
+      ("C) longi 25/25, trend 20, 30 gotowka", {"DEV": .25, "SNP": .25, "SHR": .30, "TRD": .20}, {"DEV", "SNP", "TRD"}, "SHR12"),
+      ("G) longi 40/40, trend 20", {"DEV": .40, "SNP": .40, "SHR": 0, "TRD": .20}, {"DEV", "SNP", "TRD"}, "SHR12"),
+      ("H) longi 25/25, trend 50", {"DEV": .25, "SNP": .25, "SHR": 0, "TRD": .50}, {"DEV", "SNP", "TRD"}, "SHR12"),
+      ("I) longi 32,5/32,5, trend 35", {"DEV": .325, "SNP": .325, "SHR": 0, "TRD": .35}, {"DEV", "SNP", "TRD"}, "SHR12"),
+      ("J) DEV 45, SNP 25, trend 30", {"DEV": .45, "SNP": .25, "SHR": 0, "TRD": .30}, {"DEV", "SNP", "TRD"}, "SHR12"),
+      ("K) DEV 40, SNP 30, trend 30", {"DEV": .40, "SNP": .30, "SHR": 0, "TRD": .30}, {"DEV", "SNP", "TRD"}, "SHR12"),
+      ("L) obecne udzialy, najlepszy short", {"DEV": .25, "SNP": .25, "SHR": .30, "TRD": .20}, {"DEV", "SNP", "SHR", "TRD"}, best),
+      ("M) longi 32,5/32,5, najl. short 15, trend 20", {"DEV": .325, "SNP": .325, "SHR": .15, "TRD": .20}, {"DEV", "SNP", "SHR", "TRD"}, best)]
+rows, WS = [], {}
+for nm, u, zr, sk in AL:
+    mm, W = uruchom(u, zr, sk, nazwa=nm); rows.append(mm); WS[nm] = W
+    print(f"  {nm}: rocznie {mm['rocznie_proc']}% spadek {mm['spadek_z_otwartymi']}% ({time.time()-T1:.0f}s)", flush=True)
+A2 = pd.DataFrame(rows); print(A2.to_string(index=False))
+for nm in ("G) longi 40/40, trend 20", "I) longi 32,5/32,5, trend 35"):
+    W = WS[nm]; W["rok"] = idx[W.ex.to_numpy()].year
+    print(f"\n{nm} — wynik $ koszykow po latach:"); print(W.pivot_table(index="zr", columns="rok", values="usd", aggfunc="sum").round(0).to_string())
 
-
-if __name__ == "__main__":
-    main()
+print("\n=== 3) ODPORNOSC: 100 losowan bez 30% sygnalow (A i 3 najlepsze wg rocznie/|spadek|) ===", flush=True)
+A2["ocena"] = A2.rocznie_proc / A2.spadek_z_otwartymi.abs()
+top = ["A) obecny 25/25/30S/20T"] + [x for x in A2.sort_values("ocena", ascending=False).wariant if not x.startswith("A)")][:3]
+spec = {nm: (u, zr, sk) for nm, u, zr, sk in AL}
+for nm in top:
+    u, zr, sk = spec[nm]; rng = np.random.default_rng(19); L = []
+    for i in range(100):
+        mk = {k_: rng.random(len(v_)) >= 0.30 for k_, v_ in TX.items()}
+        mm, _ = uruchom(u, zr, sk, maska=mk, wycena=(i < 20)); L.append(mm)
+    L = pd.DataFrame(L); ly = L[["r2023", "r2024", "r2025", "r2026"]].to_numpy()
+    print(f"  {nm}: rocznie p5 {np.percentile(L.rocznie_proc, 5):.1f} / mediana {L.rocznie_proc.median():.1f} / p95 "
+          f"{np.percentile(L.rocznie_proc, 95):.1f} | spadek z otwartymi mediana {L.spadek_z_otwartymi.iloc[:20].median():.1f} "
+          f"(najgorszy {L.spadek_z_otwartymi.iloc[:20].min():.1f}) | r2025 mediana {L.r2025.median():.1f} | lat na minusie "
+          f"{100 * (ly < 0).mean():.1f}% ({time.time()-T1:.0f}s)", flush=True)
+S1.to_csv("zbr_alokacja_shorty.csv", index=False); A2.to_csv("zbr_alokacja_warianty.csv", index=False)
+print(f"\nkoniec ({time.time()-T1:.0f}s)")
