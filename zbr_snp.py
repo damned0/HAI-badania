@@ -11,6 +11,7 @@ import os, time
 src = open("zbr_ulepszenia.py").read()
 exec(src.split('\npd.set_option("display.width", 260); pd.set_option("display.max_columns", 40)\nU0 =')[0])
 T3 = time.time()
+U0 = {"DEV": .25, "SNP": .25, "SHR": .30, "TRD": .20}
 Cd, Hd, Ld, Vd = pd.DataFrame(c), pd.DataFrame(h), pd.DataFrame(l), pd.DataFrame(v)
 sr20 = Cd.rolling(20).mean(); bbw = 4 * Cd.rolling(20).std() / sr20 * 100
 SZER = (bbw > bbw.rolling(720, min_periods=240).median()).to_numpy()
