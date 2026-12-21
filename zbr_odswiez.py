@@ -28,7 +28,7 @@ def sciezka(sys_, t, j, l1, l2):
         D = np.clip(np.maximum(0.14, 1.5 * rp[b, j]), 0, 0.9); c1, c2 = cb * (1 - D), cb * (1 - 1.5 * D)
     else:
         c1, c2 = cb - 2 * roz[b, j], cb - 3 * roz[b, j]
-    c1 = pd.Series(c1).ffill().fillna(l1).to_numpy(); c2 = pd.Series(c2).ffill().fillna(l2).to_numpy()
+    c1 = np.array(pd.Series(c1).ffill().fillna(l1), float); c2 = np.array(pd.Series(c2).ffill().fillna(l2), float)
     c1[0], c2[0] = l1, l2
     if TRYB_L == "STALY":
         return np.full(24, l1), np.full(24, l2)
