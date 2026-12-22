@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """ZBR — SHORT: POLACZENIE (2026-12-22). Mniejszy short z przesunieciem do DEV (SHR 15/DEV 40, SHR 20/DEV 35) x wyjscie
 'zero po 8%' (stop na +0,3% po zysku 8%) vs obecne. Odpornosc 100 losowan."""
-src = open("zbr_short8.py").read()
-exec(src.split('\nprint("\\n=== 1) WARTOSC SHORTA ===", flush=True)')[0])
-exec("_WYJ0 = wyjscie\nBE, TR, STG = None, None, None\n" + "def wyjscie" + src.split("\ndef wyjscie")[1].split("\nkontrola = shr()")[0])
+S8 = open("zbr_short8.py").read()
+exec(S8.split('\nprint("\\n=== 1) WARTOSC SHORTA ===", flush=True)')[0])
+exec("_WYJ0 = wyjscie\nBE, TR, STG = None, None, None\n" + "def wyjscie" + S8.split("\ndef wyjscie")[1].split("\nkontrola = shr()")[0])
 OBEC = shr(); BE = 8; ZERO8 = shr(); BE = None
 R = []
 for sh, dv in ((0.30, 0.0), (0.20, 0.10), (0.15, 0.15)):
