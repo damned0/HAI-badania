@@ -10,6 +10,7 @@ src = open("macd.py").read()
 exec(src.split("\n# =====")[0])
 T1 = time.time()
 pd.set_option("display.width", 250); pd.set_option("display.max_columns", 30)
+C = pd.DataFrame(c); Hh = pd.DataFrame(h)
 with np.errstate(invalid="ignore", divide="ignore"):
     V = pd.DataFrame(v)
     F = {}
@@ -28,6 +29,7 @@ with np.errstate(invalid="ignore", divide="ignore"):
     F["rynek altow 24h %"] = np.repeat(i24[:, None], m, axis=1)
     F["godzina UTC"] = np.repeat(idx.hour.to_numpy()[:, None], m, axis=1).astype(float)
     F = {k_: np.asarray(v_, np.float32) for k_, v_ in F.items()}
+    del C, Hh, V
     import gc; gc.collect()
 
 def licz(H, X):
