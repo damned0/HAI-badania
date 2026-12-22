@@ -1,0 +1,23 @@
+name: zbr_sila
+on: { workflow_dispatch: { inputs: { wybor: { default: "" } } } }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: |
+          mkdir -p pelne && cd pelne && gh release download pelne-1h-20261130 --pattern pelne_1h.tar --pattern pelne_dod.tar --clobber
+          tar -xf pelne_1h.tar && tar -xf pelne_dod.tar && rm *.tar
+      - run: set -o pipefail; WYBOR="${{ inputs.wybor }}" PELNE=pelne python -W ignore zbr_sila.py | tee wynik_zbr_sila.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zbr_sila
+          path: |
+            wynik_*.txt
+            zbr_sila_*.csv
