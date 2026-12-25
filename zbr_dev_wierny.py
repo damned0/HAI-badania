@@ -85,7 +85,14 @@ def odp(w, los=100):
 
 uni_sr = float(UNI[start:].sum(axis=1).mean())
 print(f"uniwersum testu: srednio {uni_sr:.0f} monet na godzine (zywy DEV: lista gate100 = 100 monet)", flush=True)
-WAR = [("A TEST DEV (dotychczasowy: siatka x1, bez sygnalu)", None),
+if os.environ.get("WYBOR") == "siatka":
+    WAR = [("A TEST DEV (dotychczasowy: siatka x1, bez sygnalu)", None),
+           ("D1 wierny: tylko siatka x1", {"sygnal": False, "sk": 1.0}),
+           ("D2 wierny: tylko siatka x1, ranga >= 0,60", {"sygnal": False, "sk": 1.0, "g_ranga": 0.60}),
+           ("D3 wierny: tylko siatka x1, ranga >= 0,80", {"sygnal": False, "sk": 1.0, "g_ranga": 0.80}),
+           ("B WIERNY DEV (sygnal x1 + siatka x0,5)", {})]
+else: WAR = None
+if WAR is None: WAR = [("A TEST DEV (dotychczasowy: siatka x1, bez sygnalu)", None),
        ("B WIERNY DEV (sygnal x1 + siatka x0,5)", {}),
        ("C wierny: tylko sygnal", {"siatka": False}),
        ("D wierny: tylko siatka x0,5", {"sygnal": False}),
@@ -99,11 +106,15 @@ for w, kw in WAR:
     if kw is not None: print(f"  {w}: {len(P)} wejsc DEV {P.attrs.get('licz')} ({time.time()-T30:.0f}s)", flush=True)
     TXd = TX["DEV"]; TX["DEV"] = P; DEVS[w] = P
     mm, W = licz3(w, UB, **POZ0); d = metryki(w, mm, W, P)
-    if w[0] in "AB": d.update(odp(w))
+    if w[0] in "AB" or w.startswith("D1"): d.update(odp(w))
     R.append(d); TX["DEV"] = TXd
     print(f"  {w}: {d['rocznie']}%/r spadek {d['spadek']} DEV {d['DEV_naDobe']}/dobe WR {d['DEV_WR']} ({time.time()-T30:.0f}s)", flush=True)
 print("\n=== ZBR Z ROZNYMI WERSJAMI DEV (reszta = produkcja 22.12) ==="); print(pd.DataFrame(R).to_string(index=False), flush=True)
 B = DEVS["B WIERNY DEV (sygnal x1 + siatka x0,5)"]
+if "D1 wierny: tylko siatka x1" in DEVS:
+    D1 = DEVS["D1 wierny: tylko siatka x1"]; A_ = DEVS["A TEST DEV (dotychczasowy: siatka x1, bez sygnalu)"]
+    wsp = len(set(zip(A_.j, A_.f)) & set(zip(D1.j, D1.f)))
+    print(f"zgodnosc wejsc A vs D1: wspolnych {wsp} z {len(A_)} (A) i {len(D1)} (D1); sredni r1 A {A_.r1.mean():+.2f} D1 {D1.r1.mean():+.2f}")
 B.assign(czas=idx[B.f.to_numpy()], moneta=[kol[int(j)] for j in B.j]).to_csv("zbr_dev_wierny_wejscia.csv", index=False)
 print("\n=== WIERNY DEV: wejsc na dobe po latach (wszystkie sygnaly, przed portfelem) ===")
 rk = pd.to_datetime(np.asarray(idx)[B.f.to_numpy()]).year
