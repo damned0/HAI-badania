@@ -30,20 +30,28 @@ def metryki(mm, W):
 mm0, W0 = licz3("PRODUKCJA", UB, **POZ0); B0 = metryki(mm0, W0)
 print(f"produkcja: {B0} (oczekiwane ~124,1 / -20,0)", flush=True)
 
-# ---------- cechy knotow na kazdej swiecy (macierze n x m) ----------
+# ---------- cechy knotow liczone tylko w chwilach wejsc (pamiec: pelne macierze n x m nie mieszcza sie na serwerze) ----------
 with np.errstate(invalid="ignore", divide="ignore"):
-    R_ = h - l; UW_ = h - np.fmax(o, c); LW_ = np.fmin(o, c) - l; BD_ = np.abs(c - o)
     cp = np.vstack([np.full((1, m), np.nan, np.float32), c[:-1]])
-    TR = np.fmax(R_, np.fmax(np.abs(h - cp), np.abs(l - cp)))
-    ATR = pd.DataFrame(TR).rolling(14, min_periods=12).mean().to_numpy().astype(np.float32)
-    Rz = np.where(R_ > 0, R_, np.nan); Az = np.where(ATR > 0, ATR, np.nan)
-    CE = {"UR": UW_ / Rz, "LR": LW_ / Rz, "BR": BD_ / Rz, "CL": (c - l) / Rz, "ASYM": (LW_ - UW_) / Rz,
-          "UWA": UW_ / Az, "LWA": LW_ / Az, "RA": R_ / Az}
-    CE["LWA24"] = pd.DataFrame(CE["LWA"]).rolling(24, min_periods=20).max().to_numpy()
-    CE["UWA24"] = pd.DataFrame(CE["UWA"]).rolling(24, min_periods=20).max().to_numpy()
-    hi48 = pd.DataFrame(h).rolling(48, min_periods=46).max().to_numpy(); lo48 = pd.DataFrame(l).rolling(48, min_periods=46).min().to_numpy()
-    CE["BOX"] = (c - lo48) / np.where(hi48 > lo48, hi48 - lo48, np.nan)
-del R_, UW_, LW_, BD_, cp, TR, Rz, Az, hi48, lo48
+    TR = np.fmax(h - l, np.fmax(np.abs(h - cp), np.abs(l - cp))).astype(np.float32); del cp
+    ATR = pd.DataFrame(TR).rolling(14, min_periods=12).mean().to_numpy(np.float32); del TR
+def cechy_w(jj, ff):
+    """cechy swiecy ff (zamknietej) na monecie jj; 24 h i 48 h z okien konczacych sie na ff"""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        O, H_, L_, C_ = (x[ff, jj].astype(float) for x in (o, h, l, c)); A_ = ATR[ff, jj].astype(float)
+        R_ = H_ - L_; UW = H_ - np.fmax(O, C_); LW = np.fmin(O, C_) - L_; BD = np.abs(C_ - O)
+        Rz = np.where(R_ > 0, R_, np.nan); Az = np.where(A_ > 0, A_, np.nan)
+        out = {"UR": UW / Rz, "LR": LW / Rz, "BR": BD / Rz, "CL": (C_ - L_) / Rz, "ASYM": (LW - UW) / Rz, "UWA": UW / Az, "LWA": LW / Az, "RA": R_ / Az}
+        l24 = np.full(len(jj), np.nan); u24 = np.full(len(jj), np.nan); box = np.full(len(jj), np.nan)
+        for i, (j, f) in enumerate(zip(jj, ff)):
+            if f < 50: continue
+            hh, ll_, oo, cc = h[f - 23:f + 1, j], l[f - 23:f + 1, j], o[f - 23:f + 1, j], c[f - 23:f + 1, j]; aa = ATR[f - 23:f + 1, j]
+            lw = (np.fmin(oo, cc) - ll_) / np.where(aa > 0, aa, np.nan); uw = (hh - np.fmax(oo, cc)) / np.where(aa > 0, aa, np.nan)
+            if np.isfinite(lw).sum() >= 20: l24[i] = np.nanmax(lw); u24[i] = np.nanmax(uw)
+            hi, lo = np.nanmax(h[f - 47:f + 1, j]), np.nanmin(l[f - 47:f + 1, j])
+            if hi > lo: box[i] = (c[f, j] - lo) / (hi - lo)
+        out["LWA24"] = l24; out["UWA24"] = u24; out["BOX"] = box
+    return out
 jb = kol.index("BTCUSDT") if "BTCUSDT" in kol else None
 with np.errstate(invalid="ignore", divide="ignore"):
     BTC30 = c[:, jb] / np.concatenate([np.full(720, np.nan), c[:-720, jb]]) - 1
@@ -55,7 +63,7 @@ print(f"cechy policzone ({time.time()-T20:.0f}s), koszyki {KOSZ}, wejsc {[len(TX
 F = {}; TERC = {}
 for k in KOSZ:
     P = TX[k]; jj = P.j.to_numpy().astype(int); ff = P.f.to_numpy().astype(int) - 1
-    F[k] = {nm: CE[nm][ff, jj].astype(float) for nm in CECHY + ["BOX"]}
+    F[k] = cechy_w(jj, np.maximum(ff, 0))
     F[k]["_rok"] = pd.to_datetime(np.asarray(idx)[ff + 1]).year.to_numpy()
     F[k]["_btc30"] = BTC30[ff]; F[k]["_btcz"] = BTCZ[ff]
     ucz = F[k]["_rok"] <= 2024
