@@ -57,7 +57,7 @@ with np.errstate(invalid="ignore", divide="ignore"):
     BTC30 = c[:, jb] / np.concatenate([np.full(720, np.nan), c[:-720, jb]]) - 1
     BTCZ = pd.Series(rp[:, jb]).rolling(168, min_periods=100).mean().to_numpy()
 CECHY = ["UR", "LR", "BR", "CL", "ASYM", "UWA", "LWA", "RA", "LWA24", "UWA24"]
-KOSZ = [k for k in ("DEV", "SNP", "SHR") if k in TX]
+KOSZ = [k for k in ("DEV", "SNP", "NOWY") if k in TX]   # NOWY = short produkcji (SHR_PROD); TX["SHR"] to stary short, w portfelu nieuzywany
 print(f"cechy policzone ({time.time()-T20:.0f}s), koszyki {KOSZ}, wejsc {[len(TX[k]) for k in KOSZ]}", flush=True)
 
 F = {}; TERC = {}
@@ -139,6 +139,14 @@ EL0 = EL["DEV"].copy(); TXd = TX["DEV"]
 for nm, mask in (("DEV + obowiazkowe zmiecenie", EL0 & ZM), ("DEV jak na zywo: zmiecenie + wstega + >=2 z 4", EL0 & ZM & SZER & (POZ >= 2))):
     EL["DEV"] = mask; TX["DEV"] = longi("DEV").assign(sx=1.0); PEL2 = {k_: np.ones(len(v_), bool) for k_, v_ in TX.items()}
     RD.append(wiersz(f"D {nm} ({len(TX['DEV'])} wejsc zamiast {len(TXd)})", PEL2)); print(f"  {nm} ({time.time()-T20:.0f}s)", flush=True)
+    if "jak na zywo" in nm:   # najlepszy filtr DEV z 1. przebiegu (bez UWA T1 gdy mala swieca) na DEV z warunkami z zywego
+        P = TX["DEV"]; FF = cechy_w(P.j.to_numpy().astype(int), np.maximum(P.f.to_numpy().astype(int) - 1, 0))
+        def t_(nm2):
+            a_, b_ = TERC[("DEV", nm2)]; x = FF[nm2]
+            return np.where(~np.isfinite(x), 0, np.where(x <= a_, 1, np.where(x >= b_, 3, 2)))
+        mk = dict(PEL2); mk["DEV"] = ~((t_("UWA") == 1) & (t_("RA") == 1))
+        RD.append(wiersz(f"D {nm} + bez UWA T1 gdy mala swieca", mk, los=100, kontr=30))
+        RD.append(wiersz(f"D {nm} (odpornosc)", PEL2, los=100))
 EL["DEV"] = EL0; TX["DEV"] = TXd
 print(pd.DataFrame(RD).to_string(index=False), flush=True)
 
