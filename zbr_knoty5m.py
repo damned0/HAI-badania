@@ -12,7 +12,7 @@ d0, P = wariant("BAZA", TP=0.30); TX["DEV"] = P; UBP = dict(UB); UBP["DEV"] = UB
 mm0, W0 = licz3("BAZA", UBP, **POZ0); B0 = metryki("BAZA", mm0, W0, P)
 print(f"baza produkcja 26.12: {B0['rocznie']}%/r spadek {B0['spadek']} (oczekiwane ~176 / -24,7), wejsc DEV {len(P)}", flush=True)
 jj = P.j.to_numpy().astype(int); ff = P.f.to_numpy().astype(int); l1 = P.e1.to_numpy(); r = P.r1.to_numpy()
-ms_h = (pd.DatetimeIndex(idx).asi8 // 10**6)
+ms_h = pd.DatetimeIndex(idx).as_unit("ms").asi8   # idx bywa w ms (pandas 2) — nie dzielic asi8 na slepo
 NM = ["LW1h", "LW3h", "UW1h", "LW15_3h", "SP30m", "SP2h", "WOL1h", "DYST", "SW_PRZED", "LW_OST"]
 C = {k: np.full(len(P), np.nan) for k in NM}; brak = 0; nie_znal = 0
 pliki = {os.path.basename(p)[:-8]: p for p in glob.glob("m5b/*.parquet")}
