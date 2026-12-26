@@ -42,8 +42,11 @@ x = C["DYST"]; CK = C["CK"]; ok = np.isfinite(x) & np.isfinite(CK)
 re = np.where(ok, ((1 + (r + KOSZT) / 100) * l1 / np.where(ok, CK, 1) - 1) * 100 - KOSZT, np.nan)   # wynik dokupienia po CK, to samo wyjscie
 print(f"dokupienie po zamknieciu swiecy wypelnienia: sredni wynik {np.nanmean(re):+.2f}% (wejscie limitem {np.nanmean(r):+.2f}%)")
 def dodaj(mk, mn):
-    D = P[mk].copy(); D["e1"] = CK[mk]; D["r1"] = re[mk]; D["f2"] = -1; D["r2"] = np.nan; D["sx"] = mn
-    return pd.concat([P, D], ignore_index=True)
+    """dokupienie = czesc TEJ SAMEJ pozycji (portfel odrzuca druga pozycje DEV na tej samej monecie): stawka 1. nogi x (1+mn),
+    wynik 1. nogi = srednia wazona (limit, dokupienie po CK); druga noga bez zmian (w2 / (1+mn), bo portfel mnozy ja przez sx)."""
+    Q = P.copy(); sx = np.where(mk, 1.0 + mn, 1.0)
+    Q["r1"] = np.where(mk, (r + mn * np.nan_to_num(re)) / (1.0 + mn), r); Q["sx"] = sx; Q["w2"] = Q["w2"] / sx
+    return Q
 def port(w, Pn):
     TX["DEV"] = Pn; mm, W = licz3(w, UBP, **POZ0); d = metryki(w, mm, W, Pn); TX["DEV"] = P; return d
 R = [B0]
