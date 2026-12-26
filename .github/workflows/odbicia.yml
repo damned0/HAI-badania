@@ -1,6 +1,6 @@
 name: odbicia
 on: { workflow_dispatch: }
-env: { GH_TOKEN: "${{ github.token }}" }
+env: { GH_TOKEN: "${{ github.token }}", HAI_DANE_URL: "${{ secrets.HAI_DANE_URL }}", HAI_DANE_AUTH: "${{ secrets.HAI_DANE_AUTH }}" }
 jobs:
   wfv:
     runs-on: ubuntu-latest
@@ -17,12 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
-      - run: gh release download ${{ matrix.wariant.tag }} --pattern 'gb_1h_${{ matrix.gielda }}.parquet' --pattern gb_funding.parquet --pattern 'gb_m1_*.parquet' --pattern 'gb_wolumen_*.parquet' --pattern gb_lista.csv --clobber
+      - run: bash "$GITHUB_WORKSPACE/pobierz_dane.sh" ${{ matrix.wariant.tag }} --pattern 'gb_1h_${{ matrix.gielda }}.parquet' --pattern gb_funding.parquet --pattern 'gb_m1_*.parquet' --pattern 'gb_wolumen_*.parquet' --pattern gb_lista.csv --clobber
       - run: |
           SP=/tmp/claude-0/-root-ProjektHAI/d0ab66b8-17c0-4ede-8590-1a5f17719aaa/scratchpad
           mkdir -p /tmp/opencode $SP/m5 $SP/m1 && ln -s "$GITHUB_WORKSPACE" /tmp/opencode/HAI-badania
           K=$([ "${{ matrix.gielda }}" = binance ] && echo m5b || echo m5g)
-          mkdir -p tary && cd tary && gh release download ${{ matrix.wariant.tag }} --pattern "${K}_*.tar" --clobber
+          mkdir -p tary && cd tary && bash "$GITHUB_WORKSPACE/pobierz_dane.sh" ${{ matrix.wariant.tag }} --pattern "${K}_*.tar" --clobber
           for t in ${K}_*.tar; do tar -xf $t -C $SP && rm $t; done
           mv $SP/$K/* $SP/m5/ && ls $SP/m5 | wc -l
       - run: set -o pipefail; GIELDA=${{ matrix.gielda }} OCENA_OD=${{ matrix.wariant.od }} python -W ignore odbicia.py | tee wynik_odbicia_${{ matrix.wariant.nz }}_${{ matrix.gielda }}.txt

@@ -20,16 +20,16 @@ jobs:
       - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" "scikit-learn>=1.5" "lightgbm>=4.5" "xgboost>=2.1" "catboost>=1.2" "joblib>=1.4" "scipy>=1.14"
       - name: zbior i nowe cechy
         run: |
-          gh release download zbior-hybryda-12102026 --repo damned0/HAI-badania --pattern 'hybryda_1.5_1.5_6_od2023.parquet'
-          gh release download cechy-hyb-02112026 --repo damned0/HAI-badania --pattern 'cechy_nowe.parquet'
+          bash "$GITHUB_WORKSPACE/pobierz_dane.sh" zbior-hybryda-12102026 --repo damned0/HAI-badania --pattern 'hybryda_1.5_1.5_6_od2023.parquet'
+          bash "$GITHUB_WORKSPACE/pobierz_dane.sh" cechy-hyb-02112026 --repo damned0/HAI-badania --pattern 'cechy_nowe.parquet'
           python hyb_cechy_wfv.py hybryda_1.5_1.5_6_od2023.parquet cechy_nowe.parquet zbior_n.parquet
           rm hybryda_1.5_1.5_6_od2023.parquet cechy_nowe.parquet
           if [ "${{ inputs.etykieta }}" != "1.5,1.5,6,L" ]; then
-            gh release download cechy-hyb-02112026 --repo damned0/HAI-badania --pattern 'etykieta24.parquet'
+            bash "$GITHUB_WORKSPACE/pobierz_dane.sh" cechy-hyb-02112026 --repo damned0/HAI-badania --pattern 'etykieta24.parquet'
             python -c "import pandas as pd; Z=pd.read_parquet('zbior_n.parquet'); E=pd.read_parquet('etykieta24.parquet'); E['_t']=pd.to_datetime(E._t).astype(Z._t.dtype); n=len(Z); Z=Z.merge(E,on=['symbol','_t'],how='left'); assert len(Z)==n; print('etykieta 24 h:', Z['r_99.0_99.0_24_L'].notna().sum()); Z.to_parquet('zbior_n.parquet',index=False)"
             rm etykieta24.parquet
           fi
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", HAI_DANE_URL: "${{ secrets.HAI_DANE_URL }}", HAI_DANE_AUTH: "${{ secrets.HAI_DANE_AUTH }}" }
       - name: WFV 12x45 + embargo 7
         run: |
           set -o pipefail

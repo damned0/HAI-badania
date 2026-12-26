@@ -20,7 +20,7 @@ jobs:
           EOF
       - name: zbior z wydania
         run: |
-          gh release download zbior-hybryda-12102026 --repo damned0/HAI-badania \
+          bash "$GITHUB_WORKSPACE/pobierz_dane.sh" zbior-hybryda-12102026 --repo damned0/HAI-badania \
             --pattern 'hybryda_1.5_1.5_6_od2023.parquet'
           python - <<'EOF'
           import pyarrow.parquet as pq
@@ -32,7 +32,7 @@ jobs:
               assert w in k, w
           print("zbior w porzadku")
           EOF
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", HAI_DANE_URL: "${{ secrets.HAI_DANE_URL }}", HAI_DANE_AUTH: "${{ secrets.HAI_DANE_AUTH }}" }
       - name: trening obu stron (L i S) na czystym zbiorze
         run: |
           set -o pipefail
