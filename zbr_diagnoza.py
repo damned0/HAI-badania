@@ -69,8 +69,8 @@ def tab(R, dod=()):
     D = pd.DataFrame(R); ko = ["wariant", "rocznie", "spadek", "WR", "PF", "DEV_wejsc", "r2023", "r2024", "r2025", "r2026", "bez30", "los_p5", "zablok"] + list(dod)
     print(D[[k_ for k_ in ko if k_ in D]].to_string(index=False), flush=True)
 def baza(tryb, tp):
-    global P, TRYB0
-    TRYB0 = tryb; L0.clear(); _, P = wariant("x", TP=tp); exec(SEG, globals()); return dict(L0)
+    global P, TRYB0, REG
+    REG = {}; reset(); TRYB0 = tryb; L0.clear(); _, P = wariant("x", TP=tp); exec(SEG, globals()); return dict(L0)
 def zflash(prog=0.134, mn=2.0): return dodaj(ok & (x >= prog), mn, RE["CK"])
 
 print(f"\ndane 1h do {idx[-1]}", flush=True)
