@@ -23,10 +23,10 @@ def _wyj(zr, j, usd, wk, g):
         if zr != "SHR" and wk > 0 and usd / wk < -KCD: jj_ = int(KRNG.choice(MONETY)); BLOK[jj_] = max(BLOK.get(jj_, -1), g + 72)
         return
     _wyj0(zr, j, usd, wk, g)
-_cdp = None
+_wej_w = _wej
 def _wej_k(zr, j, u1, saldo, otw, g):   # tryb "moneta": przerwa dziala jak w B, ale na losowej monecie
     if zr != "SHR" and g < BLOK.get(j, -1): LZ["cd"] += 1; return 0.0
-    return _wej(zr, j, u1, saldo, otw, g)
+    return _wej_w(zr, j, u1, saldo, otw, g)
 def port2(w, Pn, ktrl=None, kp=0.0, kcd=0.1, seed=0, tot=None, nmax=None, **ust):
     global KTRL, KP, KCD, KRNG, TOT, NMAX
     KTRL, KP, KCD, TOT, NMAX = ktrl, kp, kcd, tot, nmax; KRNG = np.random.default_rng(seed)
