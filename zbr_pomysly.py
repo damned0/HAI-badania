@@ -42,7 +42,7 @@ D1 = pd.DataFrame(R1)
 print(D1[[c_ for c_ in ["wariant", "ile", "rocznie", "spadek", "WR", "PF", "r2023", "r2024", "r2025", "r2026", "kontr_med", "bije_los"] if c_ in D1]].to_string(index=False))
 
 print("\n=== SHORT w tescie ===")
-S0 = TX["SHR"].copy(); print(f"shortow {len(S0)}, powody {S0.powod.value_counts().to_dict()}, sr {S0.r1.mean():+.2f}% WR {(S0.r1 > 0).mean()*100:.0f}%")
+SK = "NOWY" if "NOWY" in TX else "SHR"; S0 = TX[SK].copy(); print("short z TX[", SK, "]"); print(f"shortow {len(S0)}, powody {S0.powod.value_counts().to_dict()}, sr {S0.r1.mean():+.2f}% WR {(S0.r1 > 0).mean()*100:.0f}%")
 gl = globals(); brak = [v for v in ("ind", "l", "h", "c", "o", "FRc") if v not in gl]
 if brak:
     print("brak zmiennych do przeliczenia shorta:", brak)
@@ -71,7 +71,7 @@ else:
     Z = przelicz(0.12); zg = np.nanmax(np.abs(Z.r1.to_numpy() - S0.r1.to_numpy()))
     print(f"zgodnosc przeliczenia z odbiciem 12% (cel 10, stop 15): max roznica {zg:.4f} pkt — {'TO PRODUKCJA' if zg < 0.01 else 'INNY SHORT NIZ PRODUKCJA (porownania wzgledne)'}")
     def port_s(w, Sn):
-        TX["SHR"] = Sn; d = port(w, PROD); TX["SHR"] = S0; return d
+        TX[SK] = Sn; d = port(w, PROD); TX[SK] = S0; return d
     fs = S0.f.to_numpy().astype(int); wz24 = ind[fs - 1] / ind[np.maximum(fs - 25, 0)] - 1
     print("shorty wg wzrostu altow w 24 h przed:")
     for lab, m_ in (("<= -5%", wz24 <= -0.05), ("-5..0%", (wz24 > -0.05) & (wz24 <= 0)), ("0..+2%", (wz24 > 0) & (wz24 <= 0.02)), ("> +2%", wz24 > 0.02)):
