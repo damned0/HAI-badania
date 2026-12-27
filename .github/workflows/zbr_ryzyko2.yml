@@ -1,0 +1,26 @@
+name: zbr_ryzyko2
+on: { workflow_dispatch: { inputs: { wybor: { default: "" } } } }
+env: { GH_TOKEN: "${{ github.token }}", HAI_DANE_URL: "${{ secrets.HAI_DANE_URL }}", HAI_DANE_AUTH: "${{ secrets.HAI_DANE_AUTH }}" }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: |
+          mkdir -p pelne && cd pelne && bash "$GITHUB_WORKSPACE/pobierz_dane.sh" pelne-1h-20261130 --pattern pelne_1h.tar --pattern pelne_dod.tar --clobber
+          tar -xf pelne_1h.tar && tar -xf pelne_dod.tar && rm *.tar
+      - run: |
+          mkdir -p tary && cd tary && bash "$GITHUB_WORKSPACE/pobierz_dane.sh" zestaw-gb-20102026 --pattern "m5b_*.tar"
+          cd .. && for t in tary/m5b_*.tar; do tar -xf $t; done && rm -rf tary && ls m5b | wc -l
+      - run: set -o pipefail; WYBOR="${{ inputs.wybor }}" PELNE=pelne python -W ignore zbr_ryzyko2.py | tee wynik_zbr_ryzyko2.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zbr_ryzyko2
+          path: |
+            wynik_*.txt
+            zbr_ryzyko2_*.csv
