@@ -41,7 +41,8 @@ def cecha(j, t, k, L):
     w8 = np.flatnonzero(q[2][k - 288:k] >= L * 1.08); m8 = 5.0 * (288 - w8[-1]) if len(w8) else 1440.0
     a = np.searchsorted(q[0], H0 + (h_ - 1) * H); b, e = np.searchsorted(q[0], H0 + h_ * H), np.searchsorted(q[0], H0 + (h_ + 1) * H); zw = v[h_ - 337:h_ - 1].mean()
     return dict(coin=kol[j][:-4], t=t, dzien=t // 86400_000, m8=m8, sp10=(1 - L / q[2][k - 3]) * 100, sp60=(1 - L / q[2][k - 13]) * 100, liq2=v[h_] + v[h_ - 1], liq1=v[h_ - 1], liq0=v[h_], obr2=q[3][a:e].sum(), rel_obr=(v[h_] + v[h_ - 1]) / max(q[3][a:e].sum(), 1) * 100, rel_zw=(v[h_] + v[h_ - 1]) / max(2 * zw, 1), rel_zw1=v[h_ - 1] / max(zw, 1), rel_obr1=v[h_ - 1] / max(q[3][a:b].sum(), 1) * 100)
-sp_ = lambda a, b: pd.Series(np.asarray(a)).corr(pd.Series(np.asarray(b)), method="spearman")
+def sp_(a, b):
+    q = pd.DataFrame(dict(a=np.asarray(a, float), b=np.asarray(b, float))).dropna().rank(); return q.a.corr(q.b) if len(q) > 5 else np.nan
 def przedz(D, f_, n=500):
     G = [g for _, g in D.groupby("dzien")]; r_ = np.random.default_rng(1); w = [f_(pd.concat([G[i] for i in r_.integers(0, len(G), len(G))])) for _ in range(n)]; return f"[{np.nanpercentile(w, 5):+.2f}; {np.nanpercentile(w, 95):+.2f}]"
 def czesc(a, b, z):
