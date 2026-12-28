@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """WIERNOSC TESTU (29.12): zasada po zasadzie, test kontra kod zywego HAI (zbiorcza.py, doktryna_atr.py, risk/engine). Kazda roznica osobno i wszystkie razem.
 a) 2. noga DEV do 24 h od WYSTAWIENIA; b) to samo SNP; c) DEV: zlecenia stawia osobna instancja, ktora po wlasnym wypelnieniu milczy 48 h (ZBR po +30% nie dostaje od razu nowego);
-niewypelnione odnawia po 24, nie 25 h; d) SNP tak samo (24 h) i kolejnosc wg liczby warunkow; e) pierwsze nogi DEV/SNP mieszcza sie w 70% CALEGO salda (nie tylko koszyka), a gdy brak miejsca
+niewypelnione odnawia po 24, nie 25 h; d) SNP tak samo (24 h); kolejnosc wg rozstepu jak w silniku; e) pierwsze nogi DEV/SNP mieszcza sie w 70% CALEGO salda (nie tylko koszyka), a gdy brak miejsca
 wchodza za 1/4 stawki; f) 2. noga nie patrzy na pulap koszyka; g) strefa 8%: zlecenie staje dopiero po zblizeniu (granica gorsza, 5 min). Osobno koszty papieru (0,137%, bez fundingu)."""
 exec(open("zbr_wsp29.py").read())
 import gc
@@ -57,7 +57,7 @@ def snp(zywy):
     for t in range(start, n - 130):
         kand = np.flatnonzero(S[t] & (wl <= t))
         if not len(kand): continue
-        kand = kand[np.lexsort((-RP[t, kand], -POZ[t, kand])) if zywy else np.argsort(-RP[t, kand])][:3]
+        kand = kand[np.argsort(-RP[t, kand])][:3]
         for j in kand:
             c0 = c[t, j]; l1, l2 = c0 - 2 * roz[t, j], c0 - 3 * roz[t, j]
             if l1 <= 0: wl[j] = t + (1 if zywy else 25); continue
