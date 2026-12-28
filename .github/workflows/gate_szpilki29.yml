@@ -1,0 +1,32 @@
+name: gate_szpilki29
+on: { workflow_dispatch: {} }
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: { mies: ["202501","202502","202503","202504","202505","202506","202507","202508","202509","202510","202511","202512","202601","202602","202603","202604","202605","202606","202607","202608","202609","202610","202611"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet pandas numpy pyarrow requests
+      - run: python -W ignore gate_szpilki29.py ${{ matrix.mies }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "zd_${{ matrix.mies }}", path: "zd_*.parquet" }
+  s:
+    needs: m
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet pandas numpy pyarrow
+      - uses: actions/download-artifact@v4
+        with: { path: zd, pattern: "zd_*" }
+      - run: set -o pipefail; python -W ignore gate_szpilki29_suma.py | tee wynik_gate_szpilki29.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: wynik, path: wynik_gate_szpilki29.txt }
