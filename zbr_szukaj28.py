@@ -13,7 +13,7 @@ def stop(P_, X):
 with np.errstate(all="ignore"):
     sma = pd.DataFrame(c).rolling(720, min_periods=500).mean().to_numpy(); dol = pd.DataFrame(l).rolling(168, min_periods=100).min().shift(1).to_numpy()
     U_ = UNI0 & np.isfinite(c); POD = np.nansum((c < sma) & U_, 1) / np.maximum(U_.sum(1), 1); PDOL = np.nansum((c <= dol * 1.02) & U_, 1) / np.maximum(U_.sum(1), 1)
-    ob24 = pd.DataFrame(v).rolling(24, min_periods=20).sum().to_numpy(); ob30 = obr.to_numpy() / 30; OBW = ob24 / ob30
+    assert np.shape(v) == np.shape(c), np.shape(v); ob24 = pd.DataFrame(v).rolling(24, min_periods=20).sum().to_numpy(); ob30 = pd.DataFrame(v).rolling(720, min_periods=500).sum().to_numpy() / 30; OBW = ob24 / ob30
 SH0 = TX["NOWY"].copy(); SH0["sx"] = SH0["sx"] if "sx" in SH0 else 1.0; rng = np.random.default_rng(3); gs = np.maximum(SH0.f.to_numpy() - 1, 0)
 print("short: wynik wg sily bessy (przed wejsciem)")
 for nm, S_ in (("udzial monet pod srednia 30 dni", POD), ("udzial monet przy dolku 7 dni", PDOL)):
