@@ -41,6 +41,7 @@ jobs:
               if os.path.exists(g): a = pd.read_parquet(g); x = pd.concat([a[x.columns], x]).drop_duplicates('ms').sort_values('ms')
               x.to_parquet(g, index=False)"
       - run: python tydzien_scal.py
+      - run: python tylko_lista.py zywa
       - run: set -o pipefail; OD="${{ inputs.od }}" PELNE=pelne python -W ignore zbr_tydzien2.py | tee wynik_zbr_tydzien2.txt
       - uses: actions/upload-artifact@v4
         if: always()
