@@ -1,0 +1,33 @@
+name: poslizg29
+on: workflow_dispatch
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { mies: ["202301", "202302", "202303", "202304", "202305", "202306", "202307", "202308", "202309", "202310", "202311", "202312", "202401", "202402", "202403", "202404", "202405", "202406", "202407", "202408", "202409", "202410", "202411", "202412", "202501", "202502", "202503", "202504", "202505", "202506", "202507", "202508", "202509", "202510", "202511", "202512", "202601", "202602", "202603", "202604", "202605", "202606", "202607", "202608", "202609", "202610", "202611"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet pandas numpy pyarrow requests
+      - uses: actions/download-artifact@v4
+        with: { path: zl, name: zl, run-id: 52415919566, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: tab, name: "tab_${{ matrix.mies }}", run-id: 52415919566, github-token: "${{ github.token }}" }
+      - run: python -W ignore poslizg29.py ${{ matrix.mies }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "p_${{ matrix.mies }}", path: "p_20*.parquet" }
+  s:
+    needs: m
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet pandas numpy pyarrow
+      - uses: actions/download-artifact@v4
+        with: { path: p, pattern: "p_*" }
+      - run: set -o pipefail; python -W ignore poslizg29.py suma | tee wynik_poslizg29.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: wynik_poslizg29, path: wynik_poslizg29.txt }
