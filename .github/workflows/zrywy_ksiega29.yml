@@ -1,0 +1,29 @@
+name: zrywy_ksiega29
+on: workflow_dispatch
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { s: [BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, DOGEUSDT, BNBUSDT, ADAUSDT, LINKUSDT, AVAXUSDT, SUIUSDT, LTCUSDT, BCHUSDT, DOTUSDT, NEARUSDT, UNIUSDT, AAVEUSDT, ARBUSDT, OPUSDT, APTUSDT, FILUSDT, INJUSDT, ETCUSDT, TRXUSDT, 1000PEPEUSDT, WLDUSDT, ENAUSDT, ATOMUSDT, 1000SHIBUSDT, ICPUSDT, LDOUSDT] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15"
+      - run: python -W ignore zrywy_ksiega29.py ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "zr_${{ matrix.s }}", path: "zr_*.parquet", retention-days: 30 }
+  s:
+    needs: m
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet "pandas>=2.2" "numpy>=1.26" "pyarrow>=15" scikit-learn
+      - uses: actions/download-artifact@v4
+        with: { pattern: "zr_*", path: z }
+      - run: set -o pipefail; python -W ignore zrywy_ksiega29_suma.py | tee wynik_zrywy_ksiega29.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: zrywy_ksiega29_wynik, path: wynik_zrywy_ksiega29.txt }
