@@ -143,7 +143,7 @@ def tabela(P_, nm):
         u_ = pd.Series(r_[x_] - r_[a_ & ~M_].mean()).groupby(tyg[x_]).sum(); t_ = u_.sum() / np.sqrt((u_ ** 2).sum()); y_ = M_ & ~a_; W_.append((t_, " + ".join(nz(*q) for q in w_), M_, r_[x_].mean(), r_[y_].mean() if y_.sum() else np.nan, x_.sum(), y_.sum(), r_[~a_ & ~M_].mean()))
     W_.sort(key=lambda q: q[0]); print("   stanow", len(W_), "| najgorsze i najlepsze w 23-24 -> 25-26 (wobec reszty)")
     for q in W_[:6] + W_[-6:][::-1]: print(f"     t {q[0]:+.1f} {q[1]}: {q[3]:+.2f}% (n {q[5]}) -> {q[4]:+.2f}% (n {q[6]}), reszta {q[7]:+.2f}%")
-    n20 = lambda L_: np.nanmean([q[4] - q[7] for q in L_]); print(f"   20 najgorszych potem {n20(W_[:20]):+.2f} pkt wobec reszty, 20 najlepszych {n20(W_[-20:]):+.2f} pkt; korelacja 23-24 z 25-26 po wszystkich stanach {pd.Series([q[3] for q in W_]).corr(pd.Series([q[4] for q in W_]), 'spearman'):+.2f}", flush=True); return W_
+    n20 = lambda L_: np.nanmean([q[4] - q[7] for q in L_]); print(f"   20 najgorszych potem {n20(W_[:20]):+.2f} pkt wobec reszty, 20 najlepszych {n20(W_[-20:]):+.2f} pkt; korelacja 23-24 z 25-26 po wszystkich stanach {pd.Series([q[3] for q in W_]).rank().corr(pd.Series([q[4] for q in W_]).rank()):+.2f}", flush=True); return W_
 def shorty(M_, tp=.10, sl=.15, H_=168):
     """jak short3: wejscie na otwarciu t+1, cel, stop (stop pierwszy), koniec po H_"""
     out = []
