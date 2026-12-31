@@ -11,4 +11,4 @@ for i in ch:
     for j in range(len(kol)):
         a = A[i - LB + 1:i + HZ + 1, j]
         if np.isfinite(a).all() and (a[:, :4] > 0).all() and np.isfinite(V_[i, j]): W.append(a); M.append((i, j, V_[i, j]))
-p = rng.permutation(len(W)); np.savez_compressed(sys.argv[2], W=np.array(W)[p], M=np.array(M)[p], kol=np.array(kol), t=ix.as_unit("s").asi8); print("probek", len(W), "chwil", len(set(ch)), "monety", len(kol), "brak:", sorted(set(Z) - {k[:-4] for k in kol}), "od", ix[ch[0]], "do", ix[ch[-1]])
+p = rng.permutation(len(W)); np.savez_compressed(sys.argv[2], W=np.array(W)[p], M=np.array(M)[p], kol=np.array(list(kol), dtype="U20"), t=ix.as_unit("s").asi8); print("probek", len(W), "chwil", len(set(ch)), "monety", len(kol), "brak:", sorted(set(Z) - {k[:-4] for k in kol}), "od", ix[ch[0]], "do", ix[ch[-1]])
