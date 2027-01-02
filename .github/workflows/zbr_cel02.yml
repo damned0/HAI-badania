@@ -4,7 +4,7 @@ env: { GH_TOKEN: "${{ github.token }}", HAI_DANE_URL: "${{ secrets.HAI_DANE_URL 
 jobs:
   s:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { lista: [L61, top60, top150], czesc: [stale, ruch, czas, spadek] } }
+    strategy: { fail-fast: false, matrix: { lista: [L61, top60, top150] } }
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
@@ -27,11 +27,11 @@ jobs:
               if os.path.exists(g): a = pd.read_parquet(g); x = pd.concat([a[x.columns], x]).drop_duplicates('ms').sort_values('ms')
               x.to_parquet(g, index=False)"
       - run: 'if [ -n "${{ inputs.wybor }}" ]; then python tylko_lista.py "${{ inputs.wybor }}"; fi'
-      - run: set -o pipefail; WYBOR="${{ inputs.wybor }}" LISTA=${{ matrix.lista }} CZESC=${{ matrix.czesc }} PELNE=pelne python -W ignore zbr_cel02.py | tee wynik_zbr_cel02.txt
+      - run: set -o pipefail; Z=0; for C in stale ruch czas spadek; do WYBOR="${{ inputs.wybor }}" LISTA=${{ matrix.lista }} CZESC=$C PELNE=pelne python -W ignore zbr_cel02.py 2>&1 | tee wynik_zbr_cel02_$C.txt || Z=1; done; exit $Z
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: zbr_cel02_${{ matrix.lista }}_${{ matrix.czesc }}
+          name: zbr_cel02_${{ matrix.lista }}
           path: |
             wynik_*.txt
             zbr_cel02_*.csv

@@ -46,7 +46,7 @@ if CZ == "czas":
     for a, hh, b_ in ((.30, 24, .15), (.30, 36, .15), (.30, 48, .10), (.30, 24, .03), (.30, 48, .03), (.40, 24, .20), (.50, 12, .30)): WAR.append((f"{a:.0%}, po {hh} h {b_:.0%}", skok(a, hh, b_), skok(a, hh, b_)(0, 0, 0, 61)))
 W = []
 for w, ce_, roz_ in WAR: Z_ = gen_(ce_); d = run(w, Z_); wyp(w, d, Z_); W.append((w, ce_, roz_, Z_, d)); _M5.clear(); gc.collect()
-W.sort(key=lambda q: -q[4]["ucz"]); print(f"zgodnosc kolejnosci wariantow 23-24 i 25-26: {pd.Series([q[4]['ucz'] for q in W]).corr(pd.Series([q[4]['spr'] for q in W]), method='spearman'):+.2f}")
+W.sort(key=lambda q: -q[4]["ucz"]); print(f"zgodnosc kolejnosci wariantow 23-24 i 25-26: {pd.Series([q[4]['ucz'] for q in W]).rank().corr(pd.Series([q[4]['spr'] for q in W]).rank()):+.2f}")
 print("\n=== 2 NAJLEPSZE WG 2023-24: pary na losowych 70% wejsc i kontrola losowa ===")
 for w, ce_, roz_, Z_, d in W[:2]:
     P_ = []
